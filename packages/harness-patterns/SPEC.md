@@ -1089,8 +1089,9 @@ interface InjectionIngressGuardConfig {
 its own links into its own result (a Graph result's `webUrl`) is exempt from
 `exfil-data-url` — and from no other rule — when the whole value is one bare
 `https:` URL on exactly one of `hosts`: the payload's namespace, the leaf's key
-and the host must all match, and the value must carry no second scheme, no
-credentials and no port. The exemption is bound to where the value sits, never
+and the host must all match, and the value must carry no second link (a second
+`http:` or `https:` scheme, or a protocol-relative `//`), no credentials and no
+port. The exemption is bound to where the value sits, never
 to what it looks like; the same URL in any other leaf, namespace or host is
 scanned as before. Empty hosts: no link is exempt.
 

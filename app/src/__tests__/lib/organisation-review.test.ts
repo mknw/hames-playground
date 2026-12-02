@@ -124,7 +124,7 @@ it('continues the real decision loop with the unknown warning after a stalled re
     }) as DecideFn,
     { supportedTypes: ['choice'], limits: () => ({ contextWindow: 131072 }) },
   )
-  const lookup = simpleLoop(
+  const lookup = simpleLoop<Record<string, unknown>>(
     async () => ({
       action: { reasoning: 'done', tool_name: 'Return', tool_args: 'No match', is_final: true },
     }),

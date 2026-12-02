@@ -181,6 +181,8 @@ export async function graphFetch(
      * carry a binary file (xlsx/pdf/png) through the string-typed Data Stash.
      */
     responseType?: 'json' | 'base64'
+    /** Cancels optional directory I/O, including response body decoding. */
+    signal?: AbortSignal
   } = {},
 ): Promise<unknown> {
   // Delegated tools read Graph. Microsoft Search is the sole read-shaped POST.
@@ -190,6 +192,9 @@ export async function graphFetch(
     throw new Error('Delegated Microsoft Graph requests are read-only (GET or POST /search/query).')
   }
   const token = await getUserGraphToken(userId, init.scopes ?? DEFAULT_GRAPH_SCOPES)
+  // Token acquisition cannot be cancelled by fetch. If it finished after the
+  // caller's deadline, do not start a new HTTP request for an abandoned read.
+  init.signal?.throwIfAborted()
   const res = await sendGraphRequest(token, path, init)
 
   if (res.status === 401 || res.status === 403) {
@@ -211,6 +216,7 @@ interface GraphRequestInit {
   body?: unknown
   headers?: Record<string, string>
   responseType?: 'json' | 'base64'
+  signal?: AbortSignal
 }
 
 /**
@@ -245,6 +251,7 @@ function sendGraphRequest(token: string, path: string, init: GraphRequestInit): 
     method: init.method ?? 'GET',
     headers,
     ...(init.body ? { body: JSON.stringify(init.body) } : {}),
+    ...(init.signal ? { signal: init.signal } : {}),
   })
 }
 

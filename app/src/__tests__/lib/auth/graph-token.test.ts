@@ -3,6 +3,9 @@
  * so this runs with no tenant, no network and no database.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createServer } from 'node:http'
+
+const nativeFetch = globalThis.fetch
 
 vi.mock('@hames-ai/harness-patterns/assert.server', () => ({
   assertServerOnImport: vi.fn(),
@@ -244,6 +247,61 @@ describe('graphFetch', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe(`${GRAPH_BASE}/me`)
     expect((init.headers as Headers).get('authorization')).toBe('Bearer tok-abc')
+  })
+
+  it('propagates cancellation to an outstanding HTTP request', async () => {
+    let started!: () => void
+    let closed!: () => void
+    const requestStarted = new Promise<void>((resolve) => (started = resolve))
+    const requestClosed = new Promise<void>((resolve) => (closed = resolve))
+    const server = createServer((request) => {
+      request.on('close', closed)
+      started()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address() as { port: number }
+    const controller = new AbortController()
+    vi.stubGlobal('fetch', nativeFetch)
+    const pending = graphFetch(USER, `http://127.0.0.1:${address.port}/organization`, {
+      signal: controller.signal,
+    }).then(
+      () => 'resolved',
+      () => 'rejected',
+    )
+    let deadline: ReturnType<typeof setTimeout> | undefined
+    try {
+      await requestStarted
+      controller.abort()
+      expect(
+        await Promise.race([
+          pending,
+          new Promise<string>((resolve) => {
+            deadline = setTimeout(() => resolve('not cancelled'), 1000)
+          }),
+        ]),
+      ).toBe('rejected')
+      await requestClosed
+    } finally {
+      clearTimeout(deadline)
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+      await pending
+    }
+  })
+
+  it('does not send a request after cancellation during token acquisition', async () => {
+    let release!: (token: { accessToken: string }) => void
+    acquireTokenSilent.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    const pending = graphFetch(USER, '/organization', { signal: controller.signal })
+    // Let the cache/account awaits reach the token acquisition.
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'))
+    controller.abort()
+    release({ accessToken: 'tok-abc' })
+    await expect(pending).rejects.toThrow()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('accepts an absolute URL (nextLink pagination)', async () => {

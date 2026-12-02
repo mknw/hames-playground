@@ -209,7 +209,9 @@ const resolveTurnClock = vi.fn(
 vi.mock('../../../lib/time-zone.server', () => ({
   resolveTurnClock: (input: never) => resolveTurnClock(input),
 }))
-const sessionOrganisation = vi.fn(async (_sessionId: string, _userId: string) => ({
+const sessionOrganisation = vi.fn<
+  (sessionId: string, userId: string) => Promise<OpenedFrame['organisation']>
+>(async () => ({
   displayName: 'Lumen Orchard Works',
   abbreviations: ['LOW'],
   domains: ['lumen-orchard.example.org'],
@@ -2978,6 +2980,43 @@ describe('session ownership on the turn path', () => {
 // Mutation: drop `clock` from `runTurnAndPersist`'s `withRunFrame` bag → the
 // frame has none; pass the request's zone to nothing → the claim is not seen.
 describe('the turn clock', () => {
+  it.each([
+    [
+      'reader@lumen-orchard.example.org',
+      { abbreviations: [], domains: ['lumen-orchard.example.org'] },
+    ],
+    ['invalid-email', null],
+  ])('continues a turn after stalled directory I/O for %s', async (email, identity) => {
+    const { readOrganisation, createOrganisationCache } = await vi.importActual<
+      typeof import('../../../lib/organisation.server')
+    >('../../../lib/organisation.server')
+    const graph = vi.fn(() => new Promise<never>(() => {}))
+    const cache = createOrganisationCache((userId) =>
+      readOrganisation(userId, {
+        user: vi.fn().mockResolvedValue({ email, tenantId: 'synthetic-tenant' }),
+        graph,
+        env: {},
+      }),
+    )
+    sessionOrganisation.mockImplementationOnce(cache)
+    vi.useFakeTimers()
+    try {
+      const pending = runTurnAndPersist(interactive())
+      await vi.advanceTimersByTimeAsync(0)
+      expect(graph).toHaveBeenCalledOnce()
+      expect(runFresh).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(runFresh).toHaveBeenCalledOnce()
+      expect((await pending).response).toContain('fresh:')
+      expect(openedFrames[0].organisation).toEqual(identity)
+      expect(saveSession).toHaveBeenCalled()
+      expect(await cache('sess-1', 'user-1')).toEqual(identity)
+      expect(graph).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('places the owner/session-resolved organisation on the turn frame', async () => {
     await runTurnAndPersist(interactive())
     expect(sessionOrganisation).toHaveBeenCalledExactlyOnceWith('sess-1', 'user-1')

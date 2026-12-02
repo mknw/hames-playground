@@ -12,6 +12,11 @@ import { getUser } from './auth/users.server'
 
 assertServerOnImport()
 
+/** Optional metadata must not hold up a turn. Two seconds covers the directory
+ * leg (token acquisition, HTTP and decoding); expiry cancels HTTP and uses the
+ * deployment/email identity already available. No retry or public fallback. */
+const DIRECTORY_TIMEOUT_MS = 2_000
+
 type Env = Record<string, string | undefined>
 const list = (value: string | undefined) =>
   value
@@ -51,21 +56,32 @@ export async function readOrganisation(
     configuredName && configuredDomains.length ? null : await deps.user(userId).catch(() => null)
   let directory: { displayName?: unknown; verifiedDomains?: { name?: unknown }[] } | undefined
   if (user?.tenantId) {
+    const controller = new AbortController()
+    let deadline: ReturnType<typeof setTimeout> | undefined
     try {
       // User.Read is the documented least-privileged delegated permission:
       // https://learn.microsoft.com/en-us/graph/api/organization-get?view=graph-rest-1.0
       // It exposes exactly displayName and verifiedDomains (plus id). No new scope.
-      const response = (await deps.graph(
-        userId,
-        '/organization?$select=displayName,verifiedDomains',
-        { scopes: ['User.Read'] },
-      )) as { value?: (typeof directory)[] }
+      const response = (await Promise.race([
+        deps.graph(userId, '/organization?$select=displayName,verifiedDomains', {
+          scopes: ['User.Read'],
+          signal: controller.signal,
+        }),
+        new Promise<never>((_, reject) => {
+          deadline = setTimeout(() => {
+            controller.abort()
+            reject(new Error('Organisation directory deadline exceeded'))
+          }, DIRECTORY_TIMEOUT_MS)
+        }),
+      ])) as { value?: (typeof directory)[] }
       if (response.value?.length === 1) directory = response.value[0]
     } catch {
       // No raw errors: a Graph body or credential failure can contain identity.
       console.warn(
         '[organisation] Directory identity unavailable; using deployment or email domain.',
       )
+    } finally {
+      clearTimeout(deadline)
     }
   }
   const displayName = configuredName ?? organisationText(directory?.displayName)

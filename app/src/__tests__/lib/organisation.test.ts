@@ -52,7 +52,7 @@ describe('signed-in organisation identity', () => {
     expect(d.graph).toHaveBeenCalledExactlyOnceWith(
       'user',
       '/organization?$select=displayName,verifiedDomains',
-      { scopes: ['User.Read'] },
+      { scopes: ['User.Read'], signal: expect.any(AbortSignal) },
     )
   })
 

@@ -58,8 +58,11 @@ intent`) plus `docker image · build · boot`, the job that boots the image bein
    `<image>:follow-rollback-<env>`, an in-flight record is written, the checkout
    moves (DEV also updates `DEV_REF` in the root `.env`; each backup is recorded
    before its file changes). Then `docker compose build <service>` and
-   `docker compose up -d --no-deps <service>`. Never a full `up`: that re-runs shared
-   one-shots and can recreate shared services.
+   `docker compose up -d --no-deps --force-recreate <service>`. Forced recreation
+   also applies to rollback: a cached rebuild can change the OCI image index
+   without changing its runtime manifest, so Compose may otherwise keep the old
+   container and fail the exact built-image check. Never a full `up`: that
+   re-runs shared one-shots and can recreate shared services.
 8. **Health.** The new container must reach `healthy` from the image just built,
    within `FOLLOW_HEALTH_TIMEOUT` (default 600 s). An image without a healthcheck
    is not healthy.
@@ -73,7 +76,8 @@ intent`) plus `docker image · build · boot`, the job that boots the image bein
 Every step goes to the systemd journal (with a priority) and to `journal.log` in
 the environment's state directory. Neither ever contains an env value: the settings
 check reads key names only, and Compose's own error output, which can carry
-interpolated values, is never printed.
+interpolated values, is never printed. Multi-line messages are joined into one
+record, so every line retains the step's priority and context.
 
 ## The settings rule
 
@@ -168,6 +172,10 @@ head and why); `clear` forgets a held or failed head so the next tick re-evaluat
 
 ## Failure modes
 
+- **Unwritable Git metadata.** Before either fetch, the tick refuses paths the
+  service user cannot maintain, naming each path and its owner in an ERROR; it
+  retries on the next tick after permissions are repaired. Readable immutable
+  objects owned by the service user are allowed.
 - **Red CI.** The head is held and re-checked each tick; a re-run that turns green
   deploys. A newer head replaces it.
 - **Failed health check.** Automatic rollback to the previous image and checkout; the

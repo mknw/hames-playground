@@ -172,6 +172,9 @@ head and why); `clear` forgets a held or failed head so the next tick re-evaluat
 
 ## Failure modes
 
+- **Lost push event.** Run `gh workflow run ci.yml --ref main` to run CI manually;
+  dispatch checks do not satisfy the follower's push-only gate. Merge a recovery
+  PR to produce a new `main` head and its push CI for deployment.
 - **Unwritable Git metadata.** Before either fetch, the tick refuses paths the
   service user cannot maintain, naming each path and its owner in an ERROR; it
   retries on the next tick after permissions are repaired. Readable immutable

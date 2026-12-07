@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
 import { withRunFrame } from '@hames-ai/harness-patterns/run-frame.server'
 import {
   assertBamlCallAllowed,
@@ -75,7 +77,7 @@ it.each(Object.keys(endpoints))(
 it.each(Object.keys(endpoints))('EU mode validates the configured %s endpoint', (endpoint) => {
   for (const value of [
     'invalid',
-    'http://chat.contoso.example/v1',
+    'ftp://chat.contoso.example/v1',
     'https://user:pass@chat.contoso.example/v1',
     'https://chat.contoso.example/v1?redirect=1',
     'https://chat.contoso.example/v1#fragment',
@@ -93,7 +95,20 @@ it.each(Object.keys(endpoints))('EU mode validates the configured %s endpoint', 
   }
 })
 
-it('permits confirmed HTTPS private endpoints and literal loopback without confirmation', () => {
+it('preserves the shipped Compose embedder route with explicit EU confirmation', () => {
+  const compose = parse(
+    readFileSync(new URL('../../../../../docker-compose.yaml', import.meta.url), 'utf8'),
+  ) as { services: { app: { environment: string[] } } }
+  const entry = compose.services.app.environment.find((v) => v.startsWith('EMBEDDINGS_LOCAL_URL='))
+  expect(entry).toBe('EMBEDDINGS_LOCAL_URL=http://embedder:8090/v1')
+  vi.stubEnv('EMBEDDINGS_LOCAL_URL', entry!.slice('EMBEDDINGS_LOCAL_URL='.length))
+  vi.stubEnv('EMBEDDINGS_LOCAL_URL_EU_CONFIRMED', '')
+  expect(() => assertInferenceDeploymentConfigured()).toThrow(/EU_CONFIRMED/)
+  vi.stubEnv('EMBEDDINGS_LOCAL_URL_EU_CONFIRMED', '1')
+  expect(() => assertInferenceDeploymentConfigured()).not.toThrow()
+})
+
+it('permits confirmed private endpoints and literal loopback without confirmation', () => {
   expect(() => assertInferenceDeploymentConfigured()).not.toThrow()
   for (const endpoint of Object.keys(endpoints)) {
     for (const host of ['127.0.0.1', 'localhost', '[::1]']) {

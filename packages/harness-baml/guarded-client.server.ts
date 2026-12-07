@@ -1,5 +1,6 @@
 /** Host call boundary. Keep the generated client untouched; check before invoking it. */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
+import { redactEuCredentials } from './anthropic-transport.server'
 import { b as generated } from './baml_client'
 import { assertBamlCallAllowed, restrictedBamlTransport } from './clients.server'
 
@@ -18,7 +19,17 @@ export const b: typeof generated = new Proxy(generated, {
             args.length === value.length ? args.at(-1) : undefined,
           )
         }
-        return Reflect.apply(value, target, args)
+        if (process.env.ANTHROPIC_TRANSPORT !== 'bedrock') return Reflect.apply(value, target, args)
+        try {
+          const result = Reflect.apply(value, target, args)
+          return result instanceof Promise
+            ? result.catch((error: unknown) => {
+                throw redactEuCredentials(error)
+              })
+            : result
+        } catch (error) {
+          throw redactEuCredentials(error)
+        }
       }
     }
     if (

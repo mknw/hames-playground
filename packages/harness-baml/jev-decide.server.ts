@@ -4,6 +4,7 @@
  */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import {
+  redactEuCredentials,
   bedrockEuEnabled,
   euDecisionsConfig,
   EU_SYSTEMONE_CLIENT,
@@ -193,19 +194,21 @@ export function createJevTransport(options: JevTransportOptions = {}): {
           durationMs,
           metrics,
         })
-      return new LLMCallError(
-        message,
-        {
-          functionName: 'Decide',
-          variables,
-          clientName,
-          durationMs,
-          ...(metrics && { metrics }),
-          // Jev generates no text: there is no cap to have hit.
-          hitOutputCap: false,
-          ...extra,
-        },
-        cause,
+      return redactEuCredentials(
+        new LLMCallError(
+          message,
+          {
+            functionName: 'Decide',
+            variables,
+            clientName,
+            durationMs,
+            ...(metrics && { metrics }),
+            // Jev generates no text: there is no cap to have hit.
+            hitOutputCap: false,
+            ...extra,
+          },
+          cause,
+        ),
       )
     }
 
@@ -379,7 +382,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       })
       status = res.status
       // Response bodies and fetch errors are untrusted: never persist an echoed key.
-      text = (await res.text()).split(apiKey).join('[redacted]')
+      text = redactEuCredentials((await res.text()).split(apiKey).join('[redacted]'))
     } catch (e) {
       throw jevFailure(
         `Jev request failed: ${(e instanceof Error ? e.message : String(e)).split(apiKey).join('[redacted]')}`,
@@ -438,7 +441,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       durationMs,
     })
 
-    const record: LLMCallRecord = {
+    const record: LLMCallRecord = redactEuCredentials({
       functionName: 'Decide',
       variables,
       rawInput,
@@ -457,7 +460,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       provider,
       clientName,
       hitOutputCap: false,
-    }
+    })
 
     if (!answers) {
       throw new LLMCallError('Jev answered a body with no `answers`.', record)

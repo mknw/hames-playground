@@ -1,5 +1,6 @@
 /** The optional EU transport. Configuration is checked at boot and before calls. */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
+import { setLogLevel } from '@boundaryml/baml/logging'
 import { inferenceEnv, largeOnOpenRouter } from './inference-env.server'
 
 assertServerOnImport()
@@ -93,6 +94,11 @@ function assertEuPrivateEndpointsConfigured(): void {
 
 export function assertAnthropicTransportConfigured(): void {
   if (!bedrockEuEnabled()) return
+  // Native diagnostics bypass JS error handling. Disable native output for the
+  // whole EU deployment, including concurrent private calls; never restore it
+  // between requests. Application call records remain available after redaction.
+  process.env.BAML_LOG = 'off' // generated calls pass this in their per-call environment
+  setLogLevel('off')
   assertEuPrivateEndpointsConfigured()
   if (
     process.env.DANGER_ACCEPT_INVALID_CERTS === '1' ||
@@ -154,4 +160,40 @@ export function euDecisionsConfig(): { url: string; apiKey: string } {
     url: required('ANTHROPIC_EU_DECISIONS_URL'),
     apiKey: required('ANTHROPIC_EU_DECISIONS_API_KEY'),
   }
+}
+
+/** Copy error/data graphs at the EU output boundary, including non-enumerable
+ * Error.message/stack/cause and BAML's structured diagnostic fields. Preserve
+ * prototypes for parser-retry classification, without retaining a raw cause.
+ * Direct deployments keep both object identity and their existing diagnostics.
+ */
+export function redactEuCredentials<T>(value: T): T {
+  if (process.env.ANTHROPIC_TRANSPORT !== 'bedrock') return value
+  const secrets = [
+    'ANTHROPIC_BEDROCK_ACCESS_KEY_ID',
+    'ANTHROPIC_BEDROCK_SECRET_ACCESS_KEY',
+    'ANTHROPIC_BEDROCK_SESSION_TOKEN',
+    'ANTHROPIC_EU_DECISIONS_API_KEY',
+  ]
+    .map((key) => process.env[key])
+    .filter((v): v is string => !!v)
+    .sort((a, b) => b.length - a.length)
+  const seen = new WeakMap<object, object>()
+  const copy = (item: unknown): unknown => {
+    if (typeof item === 'string') {
+      for (const secret of secrets) item = (item as string).split(secret).join('[redacted]')
+      return item
+    }
+    if (!item || typeof item !== 'object') return item
+    if (seen.has(item)) return seen.get(item)
+    const result = Array.isArray(item) ? [] : Object.create(Object.getPrototypeOf(item))
+    seen.set(item, result)
+    for (const key of Reflect.ownKeys(item)) {
+      const descriptor = Object.getOwnPropertyDescriptor(item, key)!
+      if ('value' in descriptor) descriptor.value = copy(descriptor.value)
+      Object.defineProperty(result, key, descriptor)
+    }
+    return result
+  }
+  return copy(value) as T
 }

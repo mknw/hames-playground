@@ -16,6 +16,7 @@
  * - CriticFn(intent, previous_attempts)
  */
 
+import { redactEuCredentials } from './anthropic-transport.server'
 import { currentTurnContext } from './turn-context.server'
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import type {
@@ -377,7 +378,7 @@ function reportCallRecord(
   } catch (err) {
     console.error(
       `[baml] ${functionName}: recording the call failed; it is accounted but not recorded:`,
-      err,
+      redactEuCredentials(err),
     )
     return undefined
   }
@@ -702,7 +703,7 @@ function buildLLMCallDataFromLog(
       : undefined
 
   const promptChars = promptCharsOf(rawInput)
-  return {
+  return redactEuCredentials({
     functionName,
     variables,
     promptTemplate: getPromptTemplate(functionName),
@@ -714,7 +715,7 @@ function buildLLMCallDataFromLog(
     durationMs: Date.now() - startTime,
     provider,
     clientName,
-  }
+  })
 }
 
 /** Extract LLM call data after a BAML call threw. Always returns a record
@@ -742,14 +743,14 @@ export function extractFailureLLMCallData(
     // to exist).
     return { ...llmCall, hitOutputCap: llmCallHitOutputCap(llmCall) }
   }
-  return {
+  return redactEuCredentials({
     functionName,
     variables,
     promptTemplate: getPromptTemplate(functionName),
     durationMs: Date.now() - startTime,
     // Nothing reached the collector, so nothing can be cut off at a cap.
     hitOutputCap: false,
-  }
+  })
 }
 
 // ============================================================================
@@ -884,12 +885,14 @@ export function wrapAsLLMCallError(
 ): LLMCallError {
   // Shared extraction may already have refused and accounted the exchange.
   // Keep its fatal classification and avoid recording the bill twice.
-  if (err instanceof LLMCallError) return err
+  if (err instanceof LLMCallError) return redactEuCredentials(err)
   const message = err instanceof Error ? err.message : String(err)
   const llmCall = extractFailureLLMCallData(collector, functionName, variables, startTime)
-  return new LLMCallError(message, llmCall, err, {
-    recoverable: err instanceof BamlValidationError,
-  })
+  return redactEuCredentials(
+    new LLMCallError(message, llmCall, err, {
+      recoverable: err instanceof BamlValidationError,
+    }),
+  )
 }
 
 // ============================================================================

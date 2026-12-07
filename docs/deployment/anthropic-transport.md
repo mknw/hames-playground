@@ -1,7 +1,8 @@
 # Optional Anthropic transport
 
 `ANTHROPIC_TRANSPORT=bedrock` selects native BAML AWS Bedrock Runtime for the
-Anthropic conversation tier. Unset or `direct` retains the direct Anthropic API.
+Anthropic conversation tier. This setting enables **EU mode** throughout this
+document. Unset or `direct` retains the direct Anthropic API.
 Unknown transports and nonempty EU settings without `bedrock` refuse boot.
 This changes transport, not models: Sonnet 5, Sonnet 4.6 and Haiku 4.5 keep their
 existing role order, caps, retries and thinking options. No global profile or
@@ -54,7 +55,9 @@ credentials. `ANTHROPIC_BEDROCK_REGION` must be exactly `eu-central-1`.
 dedicated credentials; ambient `AWS_*` credentials and endpoints do not select
 the route. Temporary access keys beginning with `ASIA` also require
 `ANTHROPIC_BEDROCK_SESSION_TOKEN`. Permanent credentials may omit that token.
-`ANTHROPIC_API_KEY` may be empty in Bedrock mode.
+`ANTHROPIC_API_KEY` may be empty in Bedrock mode. EU mode disables native BAML
+log output process-wide; application call records remain available with configured
+credentials redacted. Restart after changing transport or credentials.
 
 Before setting `ANTHROPIC_BEDROCK_ZDR_CONFIRMED=1`, the owner verifies applicable
 account/model terms, disables model invocation logging and configures the
@@ -83,12 +86,12 @@ Private-tier services keep their separate configuration. Before enabling the
 regional transport, verify EU processing and storage for every configured
 remote private endpoint, then record each confirmation in the runtime environment:
 
-| Endpoint                                                       | Required confirmation for remote endpoints |
-| -------------------------------------------------------------- | ------------------------------------------ |
-| `LARGE_LLM_BASE_URL` (including screen and reasoning variants) | `LARGE_LLM_BASE_URL_EU_CONFIRMED=1`        |
-| `SMALL_LLM_BASE_URL` (summarization)                           | `SMALL_LLM_BASE_URL_EU_CONFIRMED=1`        |
-| `SMALL_LLM_DECISIONS_URL` (private systemone)                  | `SMALL_LLM_DECISIONS_URL_EU_CONFIRMED=1`   |
-| `EMBEDDINGS_LOCAL_URL` (memory and retriever)                  | `EMBEDDINGS_LOCAL_URL_EU_CONFIRMED=1`      |
+| Endpoint                                                                                                            | Required confirmation for remote endpoints |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `LARGE_LLM_BASE_URL` (screen and both reasoning variants share this URL, `LARGE_LLM_API_KEY` and `LARGE_LLM_MODEL`) | `LARGE_LLM_BASE_URL_EU_CONFIRMED=1`        |
+| `SMALL_LLM_BASE_URL` (summarization)                                                                                | `SMALL_LLM_BASE_URL_EU_CONFIRMED=1`        |
+| `SMALL_LLM_DECISIONS_URL` (private systemone)                                                                       | `SMALL_LLM_DECISIONS_URL_EU_CONFIRMED=1`   |
+| `EMBEDDINGS_LOCAL_URL` (memory and retriever)                                                                       | `EMBEDDINGS_LOCAL_URL_EU_CONFIRMED=1`      |
 
 These are operator confirmations of the configured services' contracts and
 deployment geography; the app cannot infer those facts from a URL or model name.
@@ -115,7 +118,11 @@ in Bedrock mode without rewriting historical tier values. New conversations
 created explicitly on Anthropic start unlocked; selecting or running a private
 turn permanently locks them for this rollout. A locked conversation cannot be
 switched back to Anthropic. A failed lock read cannot resolve through a public
-new-chat preference. There is no history-release gate in this change.
+new-chat preference: the turn proceeds on the private tier, or is refused if that
+tier is unavailable. Disabling Bedrock does not erase stored history locks; direct
+mode resumes its ordinary tier resolution without enforcing those locks. Enabling
+Bedrock again enforces the retained locks. There is no history-release gate in
+this change.
 See the [conservative schema default](../../app/src/lib/db/client.server.ts#L103),
 [owner-scoped reads](../../app/src/lib/db/conversations.server.ts#L744),
 [atomic writes](../../app/src/lib/db/conversations.server.ts#L786) and

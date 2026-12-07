@@ -119,3 +119,30 @@ it('rejects invalid decision bodies without a second provider call', async () =>
   ).rejects.toThrow(/probabilities/)
   expect(fetcher).toHaveBeenCalledOnce()
 })
+
+it.each([200, 403])(
+  'redacts configured EU credentials in decision records and errors (HTTP %i)',
+  async (status) => {
+    vi.stubEnv('ANTHROPIC_BEDROCK_ACCESS_KEY_ID', 'ASIASYNTHETICEXAMPLE')
+    vi.stubEnv('ANTHROPIC_BEDROCK_SESSION_TOKEN', 'synthetic-session-token')
+    const secrets = ['ASIASYNTHETICEXAMPLE', 'synthetic-bedrock-secret', 'synthetic-session-token']
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({ ...response, diagnostic: secrets.join(' ') }, { status }),
+    )
+    let observed: unknown
+    try {
+      observed = await withRunFrame({ inference: { tier: 'anthropic' } }, () =>
+        createJevTransport({ fetch: fetcher }).decideAll({ spec, state: 'Contoso' }),
+      )
+      expect(status).toBe(200)
+    } catch (error) {
+      expect(status).toBe(403)
+      observed = error
+    }
+    expect(fetcher).toHaveBeenCalledOnce()
+    for (const secret of secrets) {
+      expect(String(observed).includes(secret)).toBe(false)
+      expect(JSON.stringify(observed).includes(secret)).toBe(false)
+    }
+  },
+)

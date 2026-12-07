@@ -179,6 +179,15 @@ describe('the role seam and generated boundary', () => {
       ).not.toThrow()
     })
   })
+  it('refuses an EU options bag shifted into a generated positional argument',()=>onEu(async()=>{
+    const arity=generated.LoopController.length
+    const invoke=vi.spyOn(generated,'LoopController').mockResolvedValue({reasoning:'synthetic',tool_name:'Return',tool_args:'{}'})
+    expect(invoke.length).toBe(arity)
+    expect(()=>Reflect.apply(b.LoopController,b,['Contoso','answer',[],[],null,null,null,null,null,null,{client:'ControllerBedrockEu'}])).toThrow(/before any request/)
+    expect(invoke).not.toHaveBeenCalled()
+    await b.LoopController('Contoso','answer',[],[],null,null,null,null,null,null,null,{client:'ControllerBedrockEu'})
+    expect(invoke).toHaveBeenCalledOnce()
+  }))
   it('rechecks configuration before each call', () =>
     onEu(() => {
       vi.stubEnv('ANTHROPIC_EU_DECISIONS_EU_CONFIRMED', '')

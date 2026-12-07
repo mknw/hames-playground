@@ -36,7 +36,7 @@ import { registerToolNamespaces } from '@hames-ai/harness-patterns/tools.server'
 import { getRequestUserId, getRequestSessionId } from '../harness-client/request-user.server'
 import { graphFetch } from '../auth/graph-token.server'
 import { currentRunFrame } from '@hames-ai/harness-patterns/run-frame.server'
-import { privateInferenceOnly } from '../inference/tier-config.server'
+import { graphFileIngestEnabled } from '../inference/tier-config.server'
 import {
   conversionEnabled,
   isConvertible,
@@ -82,7 +82,7 @@ registerGraphConnectorTools({
   // but does not ingest files here (closed direction, on purpose).
   fileIngestAllowed: () => {
     try {
-      return currentRunFrame()?.inference?.tier === 'self_deployed' && privateInferenceOnly()
+      return currentRunFrame()?.inference?.tier === 'self_deployed' && graphFileIngestEnabled()
     } catch {
       return false
     }

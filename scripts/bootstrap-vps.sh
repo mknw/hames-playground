@@ -353,6 +353,7 @@ owner_missing() {
   for entry in "${OWNER_REQUIRED[@]}"; do
     key=${entry%%|*}
     [[ $key == ANTHROPIC_API_KEY && "$(env_get INFERENCE_TIERS "$file")" =~ ^(private|self_deployed)$ ]] && continue
+    [[ $key == ANTHROPIC_API_KEY && "$(env_get ANTHROPIC_TRANSPORT "$file")" == bedrock ]] && continue
     v=$(env_get "$key" "$file")
     # The template's allow-list is the contoso placeholder, not a real list.
     if [[ -z $v || ($key == VITE_ALLOWED_EMAILS && $v == '*@contoso.com') ]]; then
@@ -407,13 +408,15 @@ if not valid:
 # env_problems — docs/PREVIEW.md §6's shared preflight, plus the rest of what a
 # boot needs from .env. One line per problem; nothing printed means clean.
 env_problems() {
-  local k n=0 v tiers
+  local k n=0 v tiers transport
   tiers=$(env_get INFERENCE_TIERS)
+  transport=$(env_get ANTHROPIC_TRANSPORT)
   [[ $tiers == private ]] && tiers=self_deployed
   grep -q 'example\.com' "$ENV_FILE" && printf '%s\n' ".env still carries an example.com placeholder (§6: grep -n 'example\\.com' .env)"
   for k in AUTH_SESSION_SECRET TOKEN_ENCRYPTION_KEY DATA_ENCRYPTION_KEY ANTHROPIC_API_KEY \
     POSTGRES_PASSWORD NEO4J_PASSWORD; do
     [[ $k == ANTHROPIC_API_KEY && $tiers == self_deployed ]] && continue
+    [[ $k == ANTHROPIC_API_KEY && $transport == bedrock ]] && continue
     [[ -n "$(env_get "$k")" ]] || printf '%s\n' "$k is empty"
   done
   case $tiers in

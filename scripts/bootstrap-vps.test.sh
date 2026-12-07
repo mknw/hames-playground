@@ -2038,6 +2038,16 @@ probs=$(
   owner_missing
 )
 if [[ -z $probs ]]; then pass "5 a complete .env has no problems"; else flunk "5 complete .env flagged" "$probs"; fi
+cp "$good" "$tmproot/c/.env.bak"
+sed -i '/^ANTHROPIC_API_KEY=/d' "$good"
+printf "ANTHROPIC_TRANSPORT='bedrock'\n" >> "$good"
+probs=$(
+  lib "$tmproot/c"
+  env_problems
+  owner_missing
+)
+mv "$tmproot/c/.env.bak" "$good"
+if [[ -z $probs ]]; then pass "5 Bedrock does not require the direct API key"; else flunk "5 Bedrock required direct credentials" "$probs"; fi
 expect_problem() { # LABEL EDIT-COMMAND… — apply the edit to a copy, expect output
   local label=$1
   shift

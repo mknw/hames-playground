@@ -2002,7 +2002,7 @@ export function createActorControllerAdapter(
     // route-resolved NON-thinking client of the same box, the client a twin's
     // corrective retry already takes. A hidden thinking leaf (a registry chain)
     // is not a known thinking client and is still refused by the leaf policy.
-    const resolved = clientOverrideFor('controller')
+    const resolved = clientOverrideFor('controller', 'actor')
     const actorOverride =
       resolved && THINKING_CLIENTS.has(resolved.client)
         ? { ...resolved, client: nonThinkingControllerClient() }

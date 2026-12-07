@@ -96,6 +96,11 @@ const SCHEMA_SQL = `
   -- the tier only where the user actually recorded one.
   ALTER TABLE conversations
     ADD COLUMN IF NOT EXISTS inference_tier TEXT;
+  -- Conservative release policy, not a claim about historical routing. Existing
+  -- rows stay private when enabling the EU transport; only a new, explicitly
+  -- Anthropic conversation may start unlocked. A private selection locks it.
+  ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS private_history_locked BOOLEAN NOT NULL DEFAULT TRUE;
   -- Current run's origin, not conversation creation source (a promoted action
   -- can have interactive runs). Plaintext lifted enum; NULL records no fact.
   -- No backfill: legacy paused runs remain excluded from memory settlement.

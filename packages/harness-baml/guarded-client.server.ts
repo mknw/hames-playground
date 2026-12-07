@@ -1,7 +1,7 @@
 /** Host call boundary. Keep the generated client untouched; check before invoking it. */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import { b as generated } from './baml_client'
-import { assertBamlCallAllowed, privateInferenceOnly } from './clients.server'
+import { assertBamlCallAllowed, restrictedBamlTransport } from './clients.server'
 
 assertServerOnImport()
 
@@ -10,7 +10,7 @@ export const b: typeof generated = new Proxy(generated, {
     const value = Reflect.get(target, property)
     if (typeof value === 'function') {
       return (...args: unknown[]) => {
-        if (privateInferenceOnly()) {
+        if (restrictedBamlTransport()) {
           // BAML takes options POSITIONALLY. A trailing bag in the wrong slot
           // can otherwise pass a guard and silently drop the override (#154).
           assertBamlCallAllowed(
@@ -22,13 +22,13 @@ export const b: typeof generated = new Proxy(generated, {
       }
     }
     if (
-      privateInferenceOnly() &&
+      restrictedBamlTransport() &&
       value !== null &&
       typeof value === 'object' &&
       property !== 'bamlOptions'
     ) {
       throw new Error(
-        'Private-only inference: unguarded BAML client access is refused before any request.',
+        'Restricted inference: unguarded BAML client access is refused before any request.',
       )
     }
     return value

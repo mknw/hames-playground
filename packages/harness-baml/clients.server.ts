@@ -138,6 +138,11 @@ import type { ModelLimits, CostBasis } from '@hames-ai/harness-patterns/types'
 // tier module does — the direction the #225 extraction already ruled out for
 // host code, applied one hop closer to the package.
 import type { BamlClientOverride, ClientOverride } from './consumer-clients.server'
+import {
+  bedrockEuEnabled,
+  assertAnthropicTransportConfigured,
+  BEDROCK_EU_CLIENT_BY_ROLE,
+} from './anthropic-transport.server'
 import { largeOnOpenRouter } from './inference-env.server'
 import {
   configuredReasoningPatterns,
@@ -738,7 +743,10 @@ export const TIER_SWITCHED_FUNCTIONS: ReadonlySet<string> = new Set(
  * an empty `{}` where the old code passed nothing is not equivalent — hence
  * the branch (#154).
  */
-export function clientOverrideFor(role: BamlRole): BamlClientOverride | undefined {
+export function clientOverrideFor(
+  role: BamlRole,
+  variant?: 'actor',
+): BamlClientOverride | undefined {
   // THE COMPOSITION RULE, stated where it is enforced (pinned — see the
   // module's own test): the consumer's client wins over the built-in tier for
   // a role the consumer maps; everything else falls through unchanged. A
@@ -757,6 +765,7 @@ export function clientOverrideFor(role: BamlRole): BamlClientOverride | undefine
   const perRun = currentRunFrame()?.inference?.clientOverride?.(role) as
     BamlClientOverride | undefined
   if (perRun) {
+    assertEuClient(role, perRun)
     assertPrivateClient(role, perRun)
     assertThinkingOverride(role, perRun)
     return perRun
@@ -764,11 +773,16 @@ export function clientOverrideFor(role: BamlRole): BamlClientOverride | undefine
 
   const consumerBag = consumerClients?.(role)
   if (consumerBag) {
+    assertEuClient(role, consumerBag)
     assertPrivateClient(role, consumerBag)
     assertThinkingOverride(role, consumerBag)
     return consumerBag
   }
 
+  if (bedrockEuEnabled() && activeInferenceTier() === 'anthropic') {
+    assertAnthropicTransportConfigured()
+    return { client: variant === 'actor' ? 'ActorBedrockEu' : BEDROCK_EU_CLIENT_BY_ROLE[role] }
+  }
   const client = selfDeployedClientFor(role)
   if (!client) return undefined
   // A bag naming a private-tier client is a call about to take the override —
@@ -867,9 +881,14 @@ export function resolveClientForRole(role: BamlRole): string {
     BamlClientOverride | undefined
   const bag = perRun ?? consumerClients?.(role)
   if (bag) {
+    assertEuClient(role, bag)
     assertPrivateClient(role, bag)
     assertThinkingOverride(role, bag)
     return bag.client
+  }
+  if (bedrockEuEnabled() && activeInferenceTier() === 'anthropic') {
+    assertAnthropicTransportConfigured()
+    return BEDROCK_EU_CLIENT_BY_ROLE[role]
   }
   return selfDeployedClientFor(role) ?? CLIENT_BY_ROLE[role]
 }
@@ -922,7 +941,8 @@ export function limitsFor(role: BamlRole): ModelLimits {
  * The generated client's own options remain owned by the host (hermetic fakes).
  */
 function assertPrivateClient(role: BamlRole, options: unknown): void {
-  if (!privateInferenceOnly()) return
+  if (!privateInferenceOnly() && !(bedrockEuEnabled() && activeInferenceTier() === 'self_deployed'))
+    return
   activeInferenceTier() // also enforces reachability under this restriction
   const bag = options as Record<string, unknown> | undefined
   const client = bag?.client
@@ -949,9 +969,31 @@ function assertPrivateClient(role: BamlRole, options: unknown): void {
   }
 }
 
+/** EU mode accepts only its fixed native clients, never registries or per-call env. */
+function assertEuClient(role: BamlRole, options: unknown): void {
+  if (!bedrockEuEnabled() || activeInferenceTier() !== 'anthropic') return
+  assertAnthropicTransportConfigured()
+  const bag = options as Record<string, unknown> | undefined
+  if (
+    !bag ||
+    'env' in bag ||
+    'clientRegistry' in bag ||
+    (bag.client !== BEDROCK_EU_CLIENT_BY_ROLE[role] &&
+      !(role === 'controller' && bag.client === 'ActorBedrockEu'))
+  ) {
+    throw new Error(
+      'EU Anthropic transport refuses missing, public or unverified client overrides before any request.',
+    )
+  }
+}
+
+export function restrictedBamlTransport(): boolean {
+  return privateInferenceOnly() || bedrockEuEnabled()
+}
+
 /** Also guards missing/shifted options at the generated-client boundary. */
 export function assertBamlCallAllowed(name: string, options: unknown): void {
-  if (!privateInferenceOnly()) return
+  if (!restrictedBamlTransport()) return
   // EVERY role that lists the function, read off the map (never a hard-coded
   // set): `LoopController` is reached under `controller` and under `orgDraft`,
   // so a call is allowed when its bag names the private client of ANY of them.
@@ -963,11 +1005,12 @@ export function assertBamlCallAllowed(name: string, options: unknown): void {
   )
   if (roles.length === 0)
     throw new Error(
-      `Private-only inference: unrecognised BAML function ${name}; no request was made.`,
+      `Restricted inference: unrecognised BAML function ${name}; no request was made.`,
     )
   let refusal: unknown
   for (const role of roles) {
     try {
+      assertEuClient(role, options)
       assertPrivateClient(role, options)
       return
     } catch (err) {

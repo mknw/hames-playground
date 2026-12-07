@@ -45,6 +45,7 @@ import {
   selfDeployedConfigured,
 } from '../inference/tier.server'
 import { getStoredInferenceTier } from '../db/user-prefs.server'
+import { bedrockEuEnabled } from '@hames-ai/harness-baml/anthropic-transport.server'
 import type { InferenceTier } from '../inference/config.server'
 import { DEFAULT_AGENT_ID } from './agent-ids'
 import { largeWakeInFlight, smallWakeInFlight } from '../inference/wake.server'
@@ -301,7 +302,7 @@ export async function listConversations(): Promise<ConversationSummary[]> {
     kind: r.kind,
     source: r.source,
     status: r.status,
-    inferenceTier: resolveTier(r.inferenceTier, seed),
+    inferenceTier: resolveTier(r.inferenceTier, seed, r.privateHistoryLocked),
     updatedAt: r.updatedAt.toISOString(),
     pinnedAt: r.pinnedAt ? r.pinnedAt.toISOString() : null,
   }))
@@ -317,6 +318,7 @@ export interface ConversationTierState {
   selfDeployedAvailable: boolean
   /** Omitted on ordinary deployments to preserve the existing RPC response. */
   anthropicAvailable?: boolean
+  anthropicUnavailableReason?: string
 }
 
 /**
@@ -330,13 +332,23 @@ export interface ConversationTierState {
 export async function getConversationTier(sessionId: string): Promise<ConversationTierState> {
   const user = await requireUser()
   const [stored, seed] = await Promise.all([
-    dbGetConversationInferenceTier(sessionId, user.id),
+    bedrockEuEnabled()
+      ? dbGetConversationInferenceTier(sessionId, user.id, true)
+      : dbGetConversationInferenceTier(sessionId, user.id),
     getStoredInferenceTier(user.id),
   ])
   return {
     tier: resolveTier(stored, seed),
     selfDeployedAvailable: selfDeployedConfigured(),
-    ...(privateInferenceOnly() ? { anthropicAvailable: false } : {}),
+    ...(privateInferenceOnly()
+      ? { anthropicAvailable: false }
+      : bedrockEuEnabled() && stored === 'self_deployed'
+        ? {
+            anthropicAvailable: false,
+            anthropicUnavailableReason:
+              'This conversation must stay private. Start a new conversation to select EU Anthropic.',
+          }
+        : {}),
   }
 }
 
@@ -357,6 +369,7 @@ export async function setConversationTier(
 ): Promise<ConversationTierState> {
   const user = await requireUser()
   const chosen = await chooseConversationTier(sessionId, user.id, tier)
+  if (bedrockEuEnabled()) return getConversationTier(sessionId)
   return {
     tier: chosen,
     selfDeployedAvailable: selfDeployedConfigured(),

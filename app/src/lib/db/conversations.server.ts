@@ -127,6 +127,7 @@ export interface ConversationListItem {
   /** As stored — see {@link StoredInferenceTier}. The sidebar renders a tier
    *  glyph per row, so the caller resolves a `null` the same way a turn does. */
   inferenceTier: StoredInferenceTier
+  privateHistoryLocked?: boolean
   updatedAt: Date
   /** When the user pinned this row, or null when it is not pinned. Drives both
    *  the sidebar's pin glyph and the list ordering below. */
@@ -159,6 +160,7 @@ interface DbListRow {
   source: ConversationSource
   status: ConversationStatus
   inference_tier: string | null
+  private_history_locked: boolean
   updated_at: Date
   pinned_at: Date | null
 }
@@ -375,8 +377,8 @@ export interface CreateConversationInput {
 export async function createConversation(input: CreateConversationInput): Promise<string> {
   const { rows } = await query<{ version: string }>(
     `INSERT INTO conversations
-       (id, user_id, agent_id, title, context, kind, source, status, inference_tier, turn_claimed_at)
-     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, NOW())
+       (id, user_id, agent_id, title, context, kind, source, status, inference_tier, turn_claimed_at, private_history_locked)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, NOW(), $10)
      ON CONFLICT (id) DO NOTHING
      RETURNING context_version::text AS version`,
     [
@@ -389,6 +391,7 @@ export async function createConversation(input: CreateConversationInput): Promis
       input.source ?? 'chat',
       input.status ?? 'running',
       input.inferenceTier ?? null,
+      input.inferenceTier !== 'anthropic',
     ],
   )
   if (rows.length > 0) return rows[0].version
@@ -527,6 +530,7 @@ export async function saveConversation(input: SaveConversationInput): Promise<st
        context         = $5::jsonb,
        status          = $6,
        inference_tier  = COALESCE(inference_tier, $7),
+       private_history_locked = private_history_locked OR COALESCE($7 <> 'anthropic', FALSE),
        updated_at      = NOW(),
        context_version = ${NEXT_VERSION},
        turn_claimed_at = NULL,
@@ -734,10 +738,13 @@ export async function promoteConversation(id: string, userId: string): Promise<v
 export async function getConversationInferenceTier(
   id: string,
   userId: string,
+  enforcePrivateHistory = false,
 ): Promise<StoredInferenceTier> {
   const { rows } = await query<{ inference_tier: string | null }>(
-    'SELECT inference_tier FROM conversations WHERE id = $1 AND user_id = $2',
-    [id, userId],
+    `SELECT CASE WHEN $3 AND private_history_locked THEN 'self_deployed'
+                 ELSE inference_tier END AS inference_tier
+       FROM conversations WHERE id = $1 AND user_id = $2`,
+    [id, userId, enforcePrivateHistory],
   )
   return rows[0]?.inference_tier ?? null
 }
@@ -768,12 +775,25 @@ export async function setConversationInferenceTier(
   id: string,
   userId: string,
   tier: string,
+  enforcePrivateHistory = false,
 ): Promise<void> {
-  await query(
-    `UPDATE conversations SET inference_tier = $1
-     WHERE id = $2 AND user_id = $3`,
-    [tier, id, userId],
+  const { rowCount } = await query(
+    `UPDATE conversations SET inference_tier = $1,
+       private_history_locked = private_history_locked OR $1 <> 'anthropic'
+     WHERE id = $2 AND user_id = $3
+       AND NOT ($4 AND $1 = 'anthropic' AND private_history_locked)`,
+    [tier, id, userId, enforcePrivateHistory],
   )
+  if (
+    enforcePrivateHistory &&
+    tier === 'anthropic' &&
+    rowCount === 0 &&
+    (await getConversationInferenceTier(id, userId, true)) === 'self_deployed'
+  ) {
+    throw new Error(
+      'This conversation must stay private. Start a new conversation to select EU Anthropic.',
+    )
+  }
 }
 
 /**
@@ -1110,7 +1130,7 @@ export async function reapStuckConversations(): Promise<ReapedRun[]> {
  */
 export async function listConversations(userId: string): Promise<ConversationListItem[]> {
   const { rows } = await query<DbListRow>(
-    `SELECT id, agent_id, title, kind, source, status, inference_tier, updated_at, pinned_at
+    `SELECT id, agent_id, title, kind, source, status, inference_tier, private_history_locked, updated_at, pinned_at
        FROM conversations
       WHERE user_id = $1
       ORDER BY (pinned_at IS NULL), pinned_at DESC, created_at DESC
@@ -1125,6 +1145,7 @@ export async function listConversations(userId: string): Promise<ConversationLis
     source: r.source,
     status: r.status,
     inferenceTier: r.inference_tier,
+    privateHistoryLocked: r.private_history_locked,
     updatedAt: r.updated_at,
     pinnedAt: r.pinned_at,
   }))

@@ -45,6 +45,22 @@ beforeEach(() => {
   setConversationTier.mockImplementation(async (_sid: string, tier: string) => state(tier))
 })
 
+it('explains why a private history cannot select EU Anthropic', async () => {
+  const reason =
+    'This conversation must stay private. Start a new conversation to select EU Anthropic.'
+  getConversationTier.mockResolvedValue({
+    ...state(),
+    anthropicAvailable: false,
+    anthropicUnavailableReason: reason,
+  })
+  const { container } = render(() => <ConversationTierSwitch sessionId="private-history" />)
+  await mounted(container)
+  expect(container.querySelector(`[title="${reason}"]`)).not.toBeNull()
+  expect(radio(container, 'anthropic')).toBeDisabled()
+  await fireEvent.click(radio(container, 'anthropic')!)
+  expect(setConversationTier).not.toHaveBeenCalled()
+})
+
 /** Render and wait for the first read to land. */
 async function mounted(container: HTMLElement) {
   await waitFor(() => expect(container.textContent).toContain('Anthropic'))

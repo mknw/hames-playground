@@ -74,6 +74,69 @@ async function saveTurn(
 
 let dbAvailable = true
 
+describe('EU rollout history lock', () => {
+  beforeEach((ctx) => skipWithoutDatabase(ctx, dbAvailable))
+  const row = (inferenceTier?: string) => ({
+    id: `eu-${Math.random().toString(36).slice(2)}`,
+    userId: TEST_USER,
+    agentId: 'search',
+    title: 'Contoso',
+    serializedContext: '{}',
+    inferenceTier,
+  })
+  it('keeps legacy rows private, including stored Anthropic and null tiers', async () => {
+    for (const tier of [null, 'anthropic', 'verda', 'self_deployed']) {
+      const input = row()
+      // The old INSERT shape exercises the migration's default on legacy rows.
+      await query(
+        `INSERT INTO conversations (id,user_id,agent_id,context,inference_tier)
+        VALUES ($1,$2,'search','{}'::jsonb,$3)`,
+        [input.id, TEST_USER, tier],
+      )
+      expect(await getConversationInferenceTier(input.id, TEST_USER)).toBe(tier)
+      expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+      await expect(
+        setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+      ).rejects.toThrow(/stay private/)
+    }
+  })
+  it('allows a new EU conversation, then permanently locks it on a private selection', async () => {
+    const input = row('anthropic')
+    await seedRow(input)
+    await setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('anthropic')
+    expect(
+      (await listConversations(TEST_USER)).find((r) => r.id === input.id)?.privateHistoryLocked,
+    ).toBe(false)
+    await setConversationInferenceTier(input.id, TEST_USER, 'self_deployed', true)
+    await expect(
+      setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+    ).rejects.toThrow(/stay private/)
+    // Even an unrestricted write must not erase the lock for a later EU rollout.
+    await setConversationInferenceTier(input.id, TEST_USER, 'anthropic')
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('locks a private turn even if an older public turn finishes after it', async () => {
+    const input = row('anthropic')
+    await seedRow(input)
+    await saveTurn({ ...input, inferenceTier: 'self_deployed' })
+    await saveTurn(input)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('owner-scopes reads and writes and permits an unpersisted new conversation', async () => {
+    const input = row('self_deployed')
+    await seedRow(input)
+    await expect(
+      setConversationInferenceTier(input.id, `${TEST_USER}-foreign`, 'anthropic', true),
+    ).resolves.toBeUndefined()
+    expect(await getConversationInferenceTier(input.id, `${TEST_USER}-foreign`, true)).toBeNull()
+    expect(await getConversationInferenceTier(input.id, TEST_USER)).toBe('self_deployed')
+    await expect(
+      setConversationInferenceTier('new-id', TEST_USER, 'anthropic', true),
+    ).resolves.toBeUndefined()
+  })
+})
+
 beforeAll(async () => {
   try {
     await query('SELECT 1')

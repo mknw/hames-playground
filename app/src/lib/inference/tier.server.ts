@@ -100,7 +100,9 @@ export function resolveTier(
  * The failure policy of each half, named rather than inherited:
  *   - **seed read fails** → the column decides alone; a recorded tier is the
  *     stronger fact anyway, and the seed is only consulted when there is none.
- *   - **column read fails** → the seed decides, i.e. the user's last-used tier
+ *   - **column read fails in EU mode** → private, because the history lock
+ *     could not be read and a public seed must never release that history.
+ *   - **column read fails otherwise** → the seed decides, i.e. the user's last-used tier
  *     instead of the deployment's env flag. Still a fall-back, and still an
  *     un-pinned one, but a nearer answer than the caller's.
  *   - **both fail** → `defaultInferenceTier()`, which is fail-closed by

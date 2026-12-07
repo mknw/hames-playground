@@ -48,6 +48,12 @@ function required(name: string): string {
 
 export function assertAnthropicTransportConfigured(): void {
   if (!bedrockEuEnabled()) return
+  if (
+    process.env.DANGER_ACCEPT_INVALID_CERTS === '1' ||
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0'
+  ) {
+    throw new Error('EU Anthropic transport requires TLS certificate verification.')
+  }
   if (required('ANTHROPIC_BEDROCK_REGION') !== 'eu-central-1') {
     throw new Error('EU Anthropic transport requires the Frankfurt source region eu-central-1.')
   }

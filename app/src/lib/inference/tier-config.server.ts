@@ -197,12 +197,17 @@ export function assertEmbeddingProviderAllowed(): void {
   }
 }
 
-/** P4 capability and executor share the deployment rule; invalid config refuses. */
+/** Deployment policy shared by the capability and executor. The executor keeps
+ * its own embedding refusal so callers receive that specific diagnostic. */
+export function graphFileIngestPolicyEnabled(): boolean {
+  return !bedrockEuEnabled() && privateInferenceOnly()
+}
+
+/** P4 capability also accounts for the embedding service; invalid config refuses. */
 export function graphFileIngestEnabled(): boolean {
   try {
     return (
-      !bedrockEuEnabled() &&
-      privateInferenceOnly() &&
+      graphFileIngestPolicyEnabled() &&
       embeddingProviderPassesEgress(process.env.EMBEDDINGS_PROVIDER)
     )
   } catch {

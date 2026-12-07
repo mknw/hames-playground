@@ -183,6 +183,20 @@ describe('P4 fail-closed ingestion policy', () => {
     expect(graphFetch).not.toHaveBeenCalled()
     expect(ingestStashDocument).not.toHaveBeenCalled()
   })
+
+  it('refuses ingestion when the regional transport is enabled, even on a private-only deployment', async () => {
+    vi.stubEnv('ANTHROPIC_TRANSPORT', 'bedrock')
+    try {
+      expect(await ingest()).toMatchObject({
+        success: false,
+        error: expect.stringContaining('configuration refusal'),
+      })
+      expect(graphFetch).not.toHaveBeenCalled()
+      expect(ingestStashDocument).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })
 
 it.each(['PRIVATE', 'private,anthropic', 'typo', 'anthropic'])(

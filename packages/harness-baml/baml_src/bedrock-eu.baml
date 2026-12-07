@@ -1,5 +1,8 @@
 // Optional transport for the Anthropic tier. Fixed Frankfurt source and EU profiles.
 // Models, caps, retries and thinking mirror clients.baml; never fall back to direct API.
+// Trust boundary: TLS to the fixed AWS-managed Frankfurt endpoint, plus AWS's
+// EU contract and geographic profiles. Native BAML does NOT enforce redirect
+// refusal (BoundaryML/baml#5300). Request-level refusal is separate follow-up work.
 // AWS docs, source-region destination rows, verified 2026-12-07:
 // https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5.html
 // https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-4-6.html

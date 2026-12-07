@@ -25,6 +25,14 @@ be substituted as source regions. Verified against the [Sonnet 5 model card](htt
 and [Haiku 4.5 model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.html)
 on 2026-12-07. Re-verify the destination rows and account terms before enabling.
 
+The accepted trust boundary is TLS to that AWS-managed endpoint plus AWS's EU
+contract and geographic-profile boundary. Native BAML does **not** enforce
+HTTP redirect refusal ([upstream issue #5300](https://github.com/BoundaryML/baml/issues/5300)).
+A skipped contract probe records this known limitation for a future runtime
+upgrade; request-level redirect refusal is follow-up work. EU boot refuses the
+native and Node switches that disable TLS certificate verification. The
+separate decision transport does explicitly refuse redirects.
+
 The owner provisions the AWS account, model access (including Anthropic's use
 case form where required), and a dedicated runtime principal. Its IAM policy
 must allow `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on
@@ -80,8 +88,8 @@ Graph file ingestion is disabled whenever the Bedrock transport is enabled,
 including under a private-only policy. This is the explicit rollout choice until
 the history-release gate exists. Egress and injection settings retain their
 current defaults and switches. Prompt cache points reach the native Converse
-wire. Bedrock token prices are not assumed equal to direct API prices: costs
-remain unknown until rates are configured; EU systemone uses reported cost when
+wire. Bedrock calls render unknown cost in this change; no direct API price is
+assumed. EU systemone uses reported cost when
 present and otherwise remains unknown.
 
 Deploy only after merge and independent review. The live smoke is a separate

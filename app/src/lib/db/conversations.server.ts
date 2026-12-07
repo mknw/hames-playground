@@ -754,11 +754,15 @@ export async function getConversationInferenceTier(
  * write. Scoped by `user_id`, so a wrong userId silently no-ops rather than
  * re-routing someone else's chat.
  *
- * Unconditional, unlike the `COALESCE` in {@link saveConversation}: this IS the
+ * Unlike the `COALESCE` in {@link saveConversation}, this IS the
  * deliberate act, and a mid-conversation flip has to be able to replace a tier
  * the row already carries. The scope is per turn (the run frame), so
  * the flip takes effect on the next turn and no in-flight one changes provider
  * underneath itself.
+ * When the EU rollout policy is enforced, a locked history cannot select
+ * Anthropic. The predicate is part of the UPDATE, so a concurrent private
+ * selection cannot slip between a separate pre-check and this write. Locking
+ * is sticky on every deployment; enforcement is enabled only for the rollout.
  *
  * **`updated_at` is deliberately left alone**, for the reason
  * {@link reapStuckConversations} spells out: the column is the app's record of

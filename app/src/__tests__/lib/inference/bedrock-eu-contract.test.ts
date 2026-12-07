@@ -16,6 +16,7 @@ beforeEach(() => {
   vi.stubEnv('AWS_REGION', 'us-east-1')
   vi.stubEnv('AWS_ACCESS_KEY_ID', 'ambient-key-must-not-be-used')
   vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'ambient-secret-must-not-be-used')
+  vi.stubEnv('AWS_SESSION_TOKEN', 'ambient-token-must-not-be-used')
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -95,51 +96,67 @@ describe('Bedrock Converse wire contract', () => {
     }
   })
 
-  it('signs and parses a real native Converse call with the dedicated credential', async () => {
-    const received: Array<{ url: string; auth: string; body: Record<string, unknown> }> = []
-    const server = createServer(async (req, res) => {
-      const chunks = []
-      for await (const c of req) chunks.push(c)
-      received.push({
-        url: req.url!,
-        auth: req.headers.authorization ?? '',
-        body: JSON.parse(Buffer.concat(chunks).toString()),
+  it.each(['permanent', 'temporary'])(
+    'signs and parses a native Converse call with the dedicated %s credential',
+    async (kind) => {
+      if (kind === 'temporary') {
+        vi.stubEnv('ANTHROPIC_BEDROCK_ACCESS_KEY_ID', 'ASIASYNTHETICEXAMPLE')
+        vi.stubEnv('ANTHROPIC_BEDROCK_SESSION_TOKEN', 'synthetic-session-token')
+      }
+      const received: Array<{
+        url: string
+        auth: string
+        token: string
+        body: Record<string, unknown>
+      }> = []
+      const server = createServer(async (req, res) => {
+        const chunks = []
+        for await (const c of req) chunks.push(c)
+        received.push({
+          url: req.url!,
+          auth: req.headers.authorization ?? '',
+          token: String(req.headers['x-amz-security-token'] ?? ''),
+          body: JSON.parse(Buffer.concat(chunks).toString()),
+        })
+        res.setHeader('content-type', 'application/json')
+        res.end(
+          JSON.stringify({
+            output: { message: { role: 'assistant', content: [{ text: 'Contoso title' }] } },
+            stopReason: 'end_turn',
+            usage: {
+              inputTokens: 15,
+              outputTokens: 3,
+              cacheReadInputTokens: 10,
+              cacheWriteInputTokens: 2,
+            },
+            metrics: { latencyMs: 1 },
+          }),
+        )
       })
-      res.setHeader('content-type', 'application/json')
-      res.end(
-        JSON.stringify({
-          output: { message: { role: 'assistant', content: [{ text: 'Contoso title' }] } },
-          stopReason: 'end_turn',
-          usage: {
-            inputTokens: 15,
-            outputTokens: 3,
-            cacheReadInputTokens: 10,
-            cacheWriteInputTokens: 2,
-          },
-          metrics: { latencyMs: 1 },
-        }),
-      )
-    })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-    try {
-      const b = nativeClient(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
-      expect(await b.GenerateConversationTitle('Contoso', { client: 'DescribeBedrockEu' })).toBe(
-        'Contoso title',
-      )
-      expect(received).toHaveLength(1)
-      expect(decodeURIComponent(received[0].url)).toBe(
-        '/model/eu.anthropic.claude-haiku-4-5-20251001-v1:0/converse',
-      )
-      expect(received[0].auth).toContain(
-        `Credential=${BEDROCK_EU_ENV.ANTHROPIC_BEDROCK_ACCESS_KEY_ID}/`,
-      )
-      expect(received[0].auth).toContain('/eu-central-1/bedrock/aws4_request')
-      expect(received[0].body.inferenceConfig).toEqual({ maxTokens: 16384 })
-    } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())))
-    }
-  })
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      try {
+        const b = nativeClient(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+        expect(await b.GenerateConversationTitle('Contoso', { client: 'DescribeBedrockEu' })).toBe(
+          'Contoso title',
+        )
+        expect(received).toHaveLength(1)
+        expect(decodeURIComponent(received[0].url)).toBe(
+          '/model/eu.anthropic.claude-haiku-4-5-20251001-v1:0/converse',
+        )
+        expect(received[0].auth).toContain(
+          `Credential=${process.env.ANTHROPIC_BEDROCK_ACCESS_KEY_ID}/`,
+        )
+        expect(received[0].token).toBe(kind === 'temporary' ? 'synthetic-session-token' : '')
+        expect(received[0].auth).toContain('/eu-central-1/bedrock/aws4_request')
+        expect(received[0].body.inferenceConfig).toEqual({ maxTokens: 16384 })
+      } finally {
+        server.closeAllConnections()
+        await new Promise<void>((resolve, reject) =>
+          server.close((e) => (e ? reject(e) : resolve())),
+        )
+      }
+    },
+  )
 
   it('exhausts only the two EU Sonnet profiles on provider failure', async () => {
     const paths: string[] = []
@@ -162,6 +179,47 @@ describe('Bedrock Converse wire contract', () => {
     } finally {
       server.closeAllConnections()
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())))
+    }
+  })
+
+  // Known native-runtime limitation: https://github.com/BoundaryML/baml/issues/5300.
+  // The accepted boundary is TLS to AWS plus its EU contract/profile boundary.
+  // Enable this desired assertion when upgrading to a runtime that refuses redirects.
+  it.skip('upgrade probe: does not deliver a prompt to an unconfigured redirect receiver', async () => {
+    let delivered = 0
+    const receiver = createServer(async (req, res) => {
+      let body = ''
+      for await (const c of req) body += c
+      if (body.includes('Contoso redirect probe')) delivered++
+      res.setHeader('content-type', 'application/json')
+      res.end(
+        JSON.stringify({
+          output: { message: { role: 'assistant', content: [{ text: 'Contoso title' }] } },
+          stopReason: 'end_turn',
+          usage: { inputTokens: 1, outputTokens: 1 },
+        }),
+      )
+    })
+    await new Promise<void>((resolve) => receiver.listen(0, '127.0.0.1', resolve))
+    const origin = createServer((req, res) => {
+      req.resume()
+      res.writeHead(307, {
+        location: `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/unconfigured-receiver`,
+      })
+      res.end()
+    })
+    await new Promise<void>((resolve) => origin.listen(0, '127.0.0.1', resolve))
+    try {
+      const b = nativeClient(`http://127.0.0.1:${(origin.address() as AddressInfo).port}`)
+      await b.GenerateConversationTitle('Contoso redirect probe', { client: 'DescribeBedrockEu' })
+      expect(delivered).toBe(0)
+    } finally {
+      for (const server of [origin, receiver]) {
+        server.closeAllConnections()
+        await new Promise<void>((resolve, reject) =>
+          server.close((e) => (e ? reject(e) : resolve())),
+        )
+      }
     }
   })
 })

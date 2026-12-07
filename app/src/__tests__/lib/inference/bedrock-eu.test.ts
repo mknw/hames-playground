@@ -42,6 +42,13 @@ const onEu = (fn: () => void) =>
 const roles = Object.keys(BEDROCK_EU_CLIENT_BY_ROLE) as BamlRole[]
 
 describe('EU transport configuration', () => {
+  it.each([
+    ['DANGER_ACCEPT_INVALID_CERTS', '1'],
+    ['NODE_TLS_REJECT_UNAUTHORIZED', '0'],
+  ])('refuses disabled TLS verification through %s', (key, value) => {
+    vi.stubEnv(key, value)
+    expect(() => assertInferenceDeploymentConfigured()).toThrow(/TLS certificate verification/)
+  })
   it('boots with the explicit route, without direct or legacy decision credentials', () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '')
     vi.stubEnv('JEV_DECISIONS_URL', '')

@@ -77,7 +77,7 @@ function assertEuPrivateEndpointsConfigured(): void {
     const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     if (
       publicProvider ||
-      (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
+      !['http:', 'https:'].includes(url.protocol) ||
       url.username ||
       url.password ||
       url.search ||

@@ -102,10 +102,11 @@ it('preserves the shipped Compose embedder route with explicit EU confirmation',
   const entry = compose.services.app.environment.find((v) => v.startsWith('EMBEDDINGS_LOCAL_URL='))
   expect(entry).toBe('EMBEDDINGS_LOCAL_URL=http://embedder:8090/v1')
   vi.stubEnv('EMBEDDINGS_LOCAL_URL', entry!.slice('EMBEDDINGS_LOCAL_URL='.length))
+  expect(() => assertInferenceDeploymentConfigured()).not.toThrow()
+  expect(memoryEmbeddingConfig().baseUrl).toBe('http://embedder:8090/v1')
   vi.stubEnv('EMBEDDINGS_LOCAL_URL_EU_CONFIRMED', '')
   expect(() => assertInferenceDeploymentConfigured()).toThrow(/EU_CONFIRMED/)
-  vi.stubEnv('EMBEDDINGS_LOCAL_URL_EU_CONFIRMED', '1')
-  expect(() => assertInferenceDeploymentConfigured()).not.toThrow()
+  expect(() => memoryEmbeddingConfig()).toThrow(/EU_CONFIRMED/)
 })
 
 it('permits confirmed private endpoints and literal loopback without confirmation', () => {

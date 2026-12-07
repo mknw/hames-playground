@@ -83,18 +83,21 @@ Private-tier services keep their separate configuration. Before enabling the
 regional transport, verify EU processing and storage for every configured
 remote private endpoint, then record each confirmation in the runtime environment:
 
-| Endpoint                                                       | Required confirmation for remote HTTPS   |
-| -------------------------------------------------------------- | ---------------------------------------- |
-| `LARGE_LLM_BASE_URL` (including screen and reasoning variants) | `LARGE_LLM_BASE_URL_EU_CONFIRMED=1`      |
-| `SMALL_LLM_BASE_URL` (summarization)                           | `SMALL_LLM_BASE_URL_EU_CONFIRMED=1`      |
-| `SMALL_LLM_DECISIONS_URL` (private systemone)                  | `SMALL_LLM_DECISIONS_URL_EU_CONFIRMED=1` |
-| `EMBEDDINGS_LOCAL_URL` (memory and retriever)                  | `EMBEDDINGS_LOCAL_URL_EU_CONFIRMED=1`    |
+| Endpoint                                                       | Required confirmation for remote endpoints |
+| -------------------------------------------------------------- | ------------------------------------------ |
+| `LARGE_LLM_BASE_URL` (including screen and reasoning variants) | `LARGE_LLM_BASE_URL_EU_CONFIRMED=1`        |
+| `SMALL_LLM_BASE_URL` (summarization)                           | `SMALL_LLM_BASE_URL_EU_CONFIRMED=1`        |
+| `SMALL_LLM_DECISIONS_URL` (private systemone)                  | `SMALL_LLM_DECISIONS_URL_EU_CONFIRMED=1`   |
+| `EMBEDDINGS_LOCAL_URL` (memory and retriever)                  | `EMBEDDINGS_LOCAL_URL_EU_CONFIRMED=1`      |
 
 These are operator confirmations of the configured services' contracts and
 deployment geography; the app cannot infer those facts from a URL or model name.
-Literal loopback (`localhost`, `127.0.0.1`, `[::1]`) may use HTTP and needs no
-separate geography confirmation. Other endpoints require HTTPS, without userinfo,
-query or fragment. Known public provider hosts and `LARGE_LLM_ROUTE=openrouter`
+Literal loopback (`localhost`, `127.0.0.1`, `[::1]`) needs no separate geography
+confirmation. Other HTTP(S) endpoints require confirmation, without userinfo,
+query or fragment. This preserves existing private-service transport requirements,
+including the Compose embedder's internal HTTP route; confirmation records its
+deployment geography. Bedrock and EU systemone retain their HTTPS requirements.
+Known public provider hosts and `LARGE_LLM_ROUTE=openrouter`
 are incompatible with the regional transport even with confirmation flags.
 Unset private endpoints remain subject to the existing private-tier availability
 checks. Validation runs at boot and on every effective-tier read before routing,

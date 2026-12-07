@@ -62,6 +62,7 @@ it('ordinary direct transport preserves the explicit OpenRouter private-tier rou
   for (const k of Object.keys(BEDROCK_EU_ENV)) vi.stubEnv(k, '')
   vi.stubEnv('ANTHROPIC_TRANSPORT', 'direct')
   vi.stubEnv('LARGE_LLM_ROUTE', 'openrouter')
+  vi.stubEnv('LARGE_LLM_BASE_URL', 'https://openrouter.ai/api/v1')
   expect(() => assertInferenceDeploymentConfigured()).not.toThrow()
   await withRunFrame({ inference: { tier: 'self_deployed' } }, async () => {
     expect(clientOverrideFor('controller')).toEqual({ client: 'LargeQwenOR' })

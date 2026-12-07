@@ -32,6 +32,24 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllEnvs())
 
+it.each(['', 'controller,router,screen'])(
+  'refuses the public route for every role and retry with reasoning roles %j',
+  async (reasoning) => {
+    vi.stubEnv('LARGE_LLM_ROUTE', 'openrouter')
+    vi.stubEnv('PRIVATE_REASONING_ROLES', reasoning)
+    await withRunFrame({ inference: { tier: 'self_deployed' } }, async () => {
+      for (const role of roles) {
+        expect(() => clientOverrideFor(role)).toThrow(/EU.*openrouter/)
+        expect(() => resolveClientForRole(role)).toThrow(/EU.*openrouter/)
+        expect(() => selfDeployedNonThinkingClientFor(role)).toThrow(/EU.*openrouter/)
+      }
+      for (const client of ['LargeQwenOR', 'LargeQwenThinkOR', 'SmallQwen', 'PrivateSystemOne']) {
+        expect(() => assertBamlCallAllowed('LoopController', { client })).toThrow(/EU.*openrouter/)
+      }
+    })
+  },
+)
+
 it.each(Object.keys(endpoints))(
   'EU mode refuses unconfirmed %s at boot, routing, budgeting and the call boundary',
   async (endpoint) => {

@@ -37,6 +37,7 @@
  * `turn.server.ts` and `db/user-prefs.server.ts` carry.
  */
 import { normalizeStoredInferenceTier } from './tier-value'
+import { bedrockEuEnabled } from '@hames-ai/harness-baml/anthropic-transport.server'
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import {
   getConversationInferenceTier,
@@ -63,9 +64,11 @@ assertServerOnImport()
 export function resolveTier(
   conversationTier: string | null,
   seed: InferenceTier | null,
+  privateHistoryLocked = false,
 ): InferenceTier {
   // Old rows remain historical facts; their next turn is clamped to private.
   if (privateInferenceOnly()) return 'self_deployed'
+  if (bedrockEuEnabled() && privateHistoryLocked) return 'self_deployed'
   const stored = normalizeStoredInferenceTier(conversationTier)
   if (stored) return stored
   return seed ?? defaultInferenceTier()
@@ -97,7 +100,9 @@ export function resolveTier(
  * The failure policy of each half, named rather than inherited:
  *   - **seed read fails** → the column decides alone; a recorded tier is the
  *     stronger fact anyway, and the seed is only consulted when there is none.
- *   - **column read fails** → the seed decides, i.e. the user's last-used tier
+ *   - **column read fails in EU mode** → private, because the history lock
+ *     could not be read and a public seed must never release that history.
+ *   - **column read fails otherwise** → the seed decides, i.e. the user's last-used tier
  *     instead of the deployment's env flag. Still a fall-back, and still an
  *     un-pinned one, but a nearer answer than the caller's.
  *   - **both fail** → `defaultInferenceTier()`, which is fail-closed by
@@ -111,7 +116,9 @@ export async function resolveConversationTier(
   userId: string,
 ): Promise<InferenceTier> {
   const [stored, seed] = await Promise.allSettled([
-    getConversationInferenceTier(sessionId, userId),
+    bedrockEuEnabled()
+      ? getConversationInferenceTier(sessionId, userId, true)
+      : getConversationInferenceTier(sessionId, userId),
     getStoredInferenceTier(userId),
   ])
   // One line per rejected half, because `allSettled` is what makes each failure
@@ -128,6 +135,8 @@ export async function resolveConversationTier(
       `[tier] could not read conversation ${sessionId}'s own inference tier; resolving without it:`,
       stored.reason,
     )
+    // A public seed cannot release a history whose lock could not be read.
+    if (bedrockEuEnabled()) return 'self_deployed'
   }
   if (seed.status === 'rejected') {
     console.warn(
@@ -192,7 +201,11 @@ export async function chooseConversationTier(
   // them makes the seed's arrival imply the row's. It also fails in the better
   // direction: a row write that throws leaves the seed alone, so a failed flip
   // does not silently re-aim the user's next new chat.
-  await setConversationInferenceTier(sessionId, userId, tier)
+  if (bedrockEuEnabled()) {
+    await setConversationInferenceTier(sessionId, userId, tier, true)
+  } else {
+    await setConversationInferenceTier(sessionId, userId, tier)
+  }
   await setStoredInferenceTier(userId, tier)
   return tier
 }

@@ -9,6 +9,10 @@ import {
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import { embeddingProviderPassesEgress } from '@hames-ai/harness-patterns/stash/embeddings.server'
 import { parseDecisionsUrl } from '@hames-ai/harness-baml/jev-decide.server'
+import {
+  assertAnthropicTransportConfigured,
+  bedrockEuEnabled,
+} from '@hames-ai/harness-baml/anthropic-transport.server'
 
 assertServerOnImport()
 
@@ -170,6 +174,7 @@ export function assertPrivateTierConfigured(): void {
 
 /** A restriction fails at boot; unset leaves existing lazy initialization alone. */
 export function assertInferenceDeploymentConfigured(): void {
+  assertAnthropicTransportConfigured()
   applyLegacyInferenceEnv()
   if (privateInferenceOnly()) assertPrivateTierConfigured()
 }
@@ -192,10 +197,19 @@ export function assertEmbeddingProviderAllowed(): void {
   }
 }
 
-/** P4 capability and executor share the deployment rule; invalid config refuses. */
+/** Deployment policy shared by the capability and executor. The executor keeps
+ * its own embedding refusal so callers receive that specific diagnostic. */
+export function graphFileIngestPolicyEnabled(): boolean {
+  return !bedrockEuEnabled() && privateInferenceOnly()
+}
+
+/** P4 capability also accounts for the embedding service; invalid config refuses. */
 export function graphFileIngestEnabled(): boolean {
   try {
-    return privateInferenceOnly() && embeddingProviderPassesEgress(process.env.EMBEDDINGS_PROVIDER)
+    return (
+      graphFileIngestPolicyEnabled() &&
+      embeddingProviderPassesEgress(process.env.EMBEDDINGS_PROVIDER)
+    )
   } catch {
     return false
   }

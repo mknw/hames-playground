@@ -428,6 +428,7 @@ describe('attribution: the SELECTED client decides the model', () => {
     // 2026-10-13 metered-infrastructure decision: their endpoint is the metered
     // large GPU, so their bill is wall-clock again (TIME_PRICED_CLIENTS).
     expect([...PROVIDER_COST_CLIENTS].sort()).toEqual([
+      'EuSystemOne',
       'JevDecide',
       'LargeQwenOR',
       'LargeQwenThinkOR',

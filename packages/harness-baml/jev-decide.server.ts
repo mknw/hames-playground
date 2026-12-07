@@ -3,6 +3,12 @@
  * Public calls use reported cost; private calls use measured metered-box time.
  */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
+import {
+  redactEuCredentials,
+  bedrockEuEnabled,
+  euDecisionsConfig,
+  EU_SYSTEMONE_CLIENT,
+} from './anthropic-transport.server'
 import { notifyLlmUsage } from '@hames-ai/harness-patterns/llm-usage-observer.server'
 import {
   LLMCallError,
@@ -168,6 +174,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
     const clientName = resolveClientForRole('decide')
     const privateTier = activeInferenceTier() === 'self_deployed'
     const privateClient = clientName === PRIVATE_SYSTEMONE_CLIENT_NAME
+    const euClient = !privateTier && bedrockEuEnabled() && clientName === EU_SYSTEMONE_CLIENT
     let requested = false
     function jevFailure(
       message: string,
@@ -187,19 +194,21 @@ export function createJevTransport(options: JevTransportOptions = {}): {
           durationMs,
           metrics,
         })
-      return new LLMCallError(
-        message,
-        {
-          functionName: 'Decide',
-          variables,
-          clientName,
-          durationMs,
-          ...(metrics && { metrics }),
-          // Jev generates no text: there is no cap to have hit.
-          hitOutputCap: false,
-          ...extra,
-        },
-        cause,
+      return redactEuCredentials(
+        new LLMCallError(
+          message,
+          {
+            functionName: 'Decide',
+            variables,
+            clientName,
+            durationMs,
+            ...(metrics && { metrics }),
+            // Jev generates no text: there is no cap to have hit.
+            hitOutputCap: false,
+            ...extra,
+          },
+          cause,
+        ),
       )
     }
 
@@ -208,7 +217,10 @@ export function createJevTransport(options: JevTransportOptions = {}): {
     // read. An unrecognised frame tier is the private tier, refused
     // upstream by `activeInferenceTier()` above when that tier is unreachable, so
     // no separate Anthropic check is needed.
-    if ((privateTier && !privateClient) || (!privateTier && clientName !== JEV_CLIENT_NAME)) {
+    if (
+      (privateTier && !privateClient) ||
+      (!privateTier && (bedrockEuEnabled() ? !euClient : clientName !== JEV_CLIENT_NAME))
+    ) {
       throw jevFailure(
         'Refusing systemone client for this inference tier; no request was made.',
         variables,
@@ -268,10 +280,15 @@ export function createJevTransport(options: JevTransportOptions = {}): {
     const questions = Object.fromEntries(names.map((n) => [n, questionFor(spec.fields[n])]))
 
     // O4 — before the key is read: the bearer token goes only over https: or loopback.
-    const urlEnv = privateClient ? 'SMALL_LLM_DECISIONS_URL' : 'JEV_DECISIONS_URL'
+    const euConfig = euClient ? euDecisionsConfig() : undefined
+    const urlEnv = privateClient
+      ? 'SMALL_LLM_DECISIONS_URL'
+      : euClient
+        ? 'ANTHROPIC_EU_DECISIONS_URL'
+        : 'JEV_DECISIONS_URL'
     const configured = privateClient
       ? process.env.SMALL_LLM_DECISIONS_URL
-      : configuredDecisionsUrl()
+      : (euConfig?.url ?? configuredDecisionsUrl())
     if (!configured) {
       throw jevFailure(
         `The systemone transport needs ${urlEnv} (there is no default endpoint); no request was made.`,
@@ -335,8 +352,12 @@ export function createJevTransport(options: JevTransportOptions = {}): {
     }
 
     // O2 — its own key; the embedding provider's is never read here.
-    const keyEnv = privateClient ? 'SMALL_LLM_API_KEY' : JEV_KEY_ENV
-    const apiKey = process.env[keyEnv]
+    const keyEnv = privateClient
+      ? 'SMALL_LLM_API_KEY'
+      : euClient
+        ? 'ANTHROPIC_EU_DECISIONS_API_KEY'
+        : JEV_KEY_ENV
+    const apiKey = euConfig?.apiKey ?? process.env[keyEnv]
     if (!apiKey) {
       throw jevFailure(
         `The Jev decide transport needs ${keyEnv}; no request was made.`,
@@ -361,7 +382,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       })
       status = res.status
       // Response bodies and fetch errors are untrusted: never persist an echoed key.
-      text = (await res.text()).split(apiKey).join('[redacted]')
+      text = redactEuCredentials((await res.text()).split(apiKey).join('[redacted]'))
     } catch (e) {
       throw jevFailure(
         `Jev request failed: ${(e instanceof Error ? e.message : String(e)).split(apiKey).join('[redacted]')}`,
@@ -399,7 +420,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
     const usage =
       u &&
       typeof u.input_tokens === 'number' &&
-      (privateClient || typeof u.output_tokens === 'number')
+      (privateClient || euClient || typeof u.output_tokens === 'number')
         ? {
             input_tokens: u.input_tokens,
             output_tokens: typeof u.output_tokens === 'number' ? u.output_tokens : 0,
@@ -420,7 +441,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       durationMs,
     })
 
-    const record: LLMCallRecord = {
+    const record: LLMCallRecord = redactEuCredentials({
       functionName: 'Decide',
       variables,
       rawInput,
@@ -439,7 +460,7 @@ export function createJevTransport(options: JevTransportOptions = {}): {
       provider,
       clientName,
       hitOutputCap: false,
-    }
+    })
 
     if (!answers) {
       throw new LLMCallError('Jev answered a body with no `answers`.', record)

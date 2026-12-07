@@ -74,6 +74,102 @@ async function saveTurn(
 
 let dbAvailable = true
 
+describe('EU rollout history lock', () => {
+  beforeEach((ctx) => skipWithoutDatabase(ctx, dbAvailable))
+  const row = (inferenceTier?: string) => ({
+    id: `eu-${Math.random().toString(36).slice(2)}`,
+    userId: TEST_USER,
+    agentId: 'search',
+    title: 'Contoso',
+    serializedContext: '{}',
+    inferenceTier,
+  })
+  it('keeps legacy rows private, including stored Anthropic and null tiers', async () => {
+    for (const tier of [null, 'anthropic', 'verda', 'self_deployed']) {
+      const input = row()
+      // The old INSERT shape exercises the migration's default on legacy rows.
+      await query(
+        `INSERT INTO conversations (id,user_id,agent_id,context,inference_tier)
+        VALUES ($1,$2,'search','{}'::jsonb,$3)`,
+        [input.id, TEST_USER, tier],
+      )
+      expect(await getConversationInferenceTier(input.id, TEST_USER)).toBe(tier)
+      expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+      await expect(
+        setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+      ).rejects.toThrow(/stay private/)
+    }
+  })
+  it('allows a new EU conversation, then permanently locks it on a private selection', async () => {
+    const input = row('anthropic')
+    await seedRow(input)
+    await setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('anthropic')
+    expect(
+      (await listConversations(TEST_USER)).find((r) => r.id === input.id)?.privateHistoryLocked,
+    ).toBe(false)
+    await setConversationInferenceTier(input.id, TEST_USER, 'self_deployed', true)
+    await expect(
+      setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+    ).rejects.toThrow(/stay private/)
+    // Even an unrestricted write must not erase the lock for a later EU rollout.
+    await setConversationInferenceTier(input.id, TEST_USER, 'anthropic')
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('locks a private turn even if an older public turn finishes after it', async () => {
+    const input = row('anthropic')
+    await seedRow(input)
+    await saveTurn({ ...input, inferenceTier: 'self_deployed' })
+    await saveTurn(input)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('locks a newly created private history before its first turn is saved', async () => {
+    const input = row('self_deployed')
+    await createConversation(input)
+    await expect(
+      setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+    ).rejects.toThrow(/stay private/)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('refuses public routing of a locked history before any generated call', async () => {
+    const { BEDROCK_EU_ENV } = await import('../../fixtures/bedrock-eu')
+    const { withRunFrame } = await import('@hames-ai/harness-patterns/run-frame.server')
+    const { clientOverrideFor } = await import('@hames-ai/harness-baml/clients.server')
+    const { b } = await import('@hames-ai/harness-baml/guarded-client.server')
+    const { b: generated } = await import('@hames-ai/harness-baml/baml_client')
+    const input = row('self_deployed')
+    await seedRow(input)
+    const tier = await getConversationInferenceTier(input.id, TEST_USER, true)
+    expect(tier).toBe('self_deployed')
+    const invoke = vi.spyOn(generated, 'GenerateConversationTitle').mockResolvedValue('Contoso')
+    try {
+      for (const [k, v] of Object.entries(BEDROCK_EU_ENV)) vi.stubEnv(k, v)
+      vi.stubEnv('LARGE_LLM_ROUTE', 'openrouter')
+      await withRunFrame({ inference: { tier: tier! } }, async () => {
+        expect(() => b.GenerateConversationTitle('Contoso', clientOverrideFor('describe'))).toThrow(
+          /EU/,
+        )
+      })
+      expect(invoke).not.toHaveBeenCalled()
+    } finally {
+      invoke.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
+  it('owner-scopes reads and writes and permits an unpersisted new conversation', async () => {
+    const input = row('self_deployed')
+    await seedRow(input)
+    await expect(
+      setConversationInferenceTier(input.id, `${TEST_USER}-foreign`, 'anthropic', true),
+    ).resolves.toBeUndefined()
+    expect(await getConversationInferenceTier(input.id, `${TEST_USER}-foreign`, true)).toBeNull()
+    expect(await getConversationInferenceTier(input.id, TEST_USER)).toBe('self_deployed')
+    await expect(
+      setConversationInferenceTier('new-id', TEST_USER, 'anthropic', true),
+    ).resolves.toBeUndefined()
+  })
+})
+
 beforeAll(async () => {
   try {
     await query('SELECT 1')

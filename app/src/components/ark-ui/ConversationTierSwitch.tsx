@@ -209,7 +209,8 @@ export const ConversationTierSwitch = (props: ConversationTierSwitchProps) => {
                   bg={s().tier === 'anthropic' ? 'ui-accent/10' : 'transparent hover:ui-bg-hover'}
                   title={
                     s().anthropicAvailable === false
-                      ? 'Anthropic is disabled: this deployment allows private inference only.'
+                      ? (s().anthropicUnavailableReason ??
+                        'Anthropic is disabled: this deployment allows private inference only.')
                       : TIER_HINTS.anthropic
                   }
                 >

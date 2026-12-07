@@ -166,6 +166,16 @@ export const MODEL_CONTEXT_WINDOWS: Record<string, number> = {
   // a REST adapter has no `--ctx-size` to read, so the number is the docs'.
   // `limitsFor('decide')` reads it and the decision state trimmer trims to it.
   JevDecide: 32_000,
+  EuSystemOne: 32_000,
+  RouterBedrockEu: 200_000,
+  ControllerBedrockEu: 200_000,
+  ActorBedrockEu: 200_000,
+  PlannerBedrockEu: 200_000,
+  CriticBedrockEu: 200_000,
+  SynthesizerBedrockEu: 200_000,
+  DescribeBedrockEu: 200_000,
+  BedrockEuSonnet5: 1_000_000,
+  BedrockEuSonnet5NoThink: 1_000_000,
   // Self-hosted (large-client.baml) — vLLM was started with
   // `--max-model-len 131072`, so this is the server's hard ceiling on
   // prompt + completion, not a model-family marketing number. An earlier plan
@@ -214,6 +224,12 @@ export const MODEL_CONTEXT_WINDOWS: Record<string, number> = {
  * as not-detectable, never as a false positive.
  */
 export const CLIENT_MAX_OUTPUT_TOKENS: Record<string, number> = {
+  BedrockEuSonnet5: 32_768,
+  BedrockEuSonnet46: 16_384,
+  BedrockEuSonnet5NoThink: 32_768,
+  BedrockEuSonnet46NoThink: 16_384,
+  BedrockEuHaiku45: 16_384,
+  DescribeBedrockEu: 16_384,
   AnthropicSonnet5: 32_768,
   AnthropicSonnet46: 16_384,
   // #139 thinking-disabled twins — same models, so same caps. Missing entries
@@ -320,6 +336,7 @@ export const LOCAL_PRICED_CLIENTS: ReadonlySet<string> = new Set(['LocalGLM'])
  */
 export const PROVIDER_COST_CLIENTS: ReadonlySet<string> = new Set([
   'JevDecide',
+  'EuSystemOne',
   // The OpenRouter-route twins: a per-token public API reports usage.cost and
   // has no GPU-hour bill — wall-clock would price calls the box never served.
   'LargeQwenOR',

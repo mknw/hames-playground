@@ -12,6 +12,7 @@
  * round trip against a real Postgres.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { BEDROCK_EU_ENV, EU_PRIVATE_ENDPOINT_CONFIRMATIONS } from '../../fixtures/bedrock-eu'
 
 vi.mock('@hames-ai/harness-patterns/assert.server', () => ({
   assertServerOnImport: vi.fn(),
@@ -19,17 +20,17 @@ vi.mock('@hames-ai/harness-patterns/assert.server', () => ({
   ServerOnlyError: class ServerOnlyError extends Error {},
 }))
 
-const getConversationInferenceTier = vi.fn<(id: string, userId: string) => Promise<string | null>>(
-  async () => null,
-)
+const getConversationInferenceTier = vi.fn<
+  (id: string, userId: string, enforce?: boolean) => Promise<string | null>
+>(async () => null)
 const setConversationInferenceTier = vi.fn<
-  (id: string, userId: string, tier: string) => Promise<void>
+  (id: string, userId: string, tier: string, enforce?: boolean) => Promise<void>
 >(async () => {})
 vi.mock('../../../lib/db/conversations.server', () => ({
-  getConversationInferenceTier: (id: string, userId: string) =>
-    getConversationInferenceTier(id, userId),
-  setConversationInferenceTier: (id: string, userId: string, tier: string) =>
-    setConversationInferenceTier(id, userId, tier),
+  getConversationInferenceTier: (...args: Parameters<typeof getConversationInferenceTier>) =>
+    getConversationInferenceTier(...args),
+  setConversationInferenceTier: (...args: Parameters<typeof setConversationInferenceTier>) =>
+    setConversationInferenceTier(...args),
 }))
 
 const getStoredInferenceTier = vi.fn<(id: string) => Promise<'self_deployed' | 'anthropic' | null>>(
@@ -83,10 +84,56 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   for (const k of ENV_KEYS) {
     if (saved[k] === undefined) delete process.env[k]
     else process.env[k] = saved[k]
   }
+})
+
+describe('EU rollout resolution', () => {
+  beforeEach(() => {
+    configureSelfDeployed()
+    for (const [k, v] of Object.entries({
+      ...BEDROCK_EU_ENV,
+      ...EU_PRIVATE_ENDPOINT_CONFIRMATIONS,
+    }))
+      vi.stubEnv(k, v)
+    setConversationInferenceTier.mockResolvedValue(undefined)
+  })
+  it('projects locked sidebar histories to private even with an Anthropic seed', () => {
+    expect(resolveTier('anthropic', 'anthropic', true)).toBe('self_deployed')
+    expect(resolveTier(null, 'anthropic', true)).toBe('self_deployed')
+    expect(resolveTier(null, 'anthropic', false)).toBe('anthropic')
+  })
+  it('requests the owner-scoped lock projection before resolving a turn', async () => {
+    getConversationInferenceTier.mockResolvedValue('self_deployed')
+    getStoredInferenceTier.mockResolvedValue('anthropic')
+    expect(await resolveConversationTier('history', 'owner')).toBe('self_deployed')
+    expect(getConversationInferenceTier).toHaveBeenCalledWith('history', 'owner', true)
+  })
+  it('cannot release an unreadable history through the public seed', async () => {
+    getConversationInferenceTier.mockRejectedValue(new Error('synthetic unavailable database'))
+    getStoredInferenceTier.mockResolvedValue('anthropic')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await resolveConversationTier('history', 'owner')).toBe('self_deployed')
+    vi.restoreAllMocks()
+  })
+  it('enforces the lock atomically before writing the new-chat seed', async () => {
+    setConversationInferenceTier.mockRejectedValueOnce(
+      new Error('This conversation must stay private.'),
+    )
+    await expect(chooseConversationTier('history', 'owner', 'anthropic')).rejects.toThrow(
+      /stay private/,
+    )
+    expect(setConversationInferenceTier).toHaveBeenCalledWith('history', 'owner', 'anthropic', true)
+    expect(setStoredInferenceTier).not.toHaveBeenCalled()
+  })
+  it('permits a new conversation and records its seed after the guarded write', async () => {
+    expect(await chooseConversationTier('new', 'owner', 'anthropic')).toBe('anthropic')
+    expect(setConversationInferenceTier).toHaveBeenCalledWith('new', 'owner', 'anthropic', true)
+    expect(setStoredInferenceTier).toHaveBeenCalledWith('owner', 'anthropic')
+  })
 })
 
 describe('resolveTier — the order', () => {

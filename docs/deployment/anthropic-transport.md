@@ -6,6 +6,9 @@ Unknown transports and nonempty EU settings without `bedrock` refuse boot.
 This changes transport, not models: Sonnet 5, Sonnet 4.6 and Haiku 4.5 keep their
 existing role order, caps, retries and thinking options. No global profile or
 direct API leaf is in the Bedrock fallback chains.
+Implementation: [transport configuration](../../packages/harness-baml/anthropic-transport.server.ts#L24),
+[role selection](../../packages/harness-baml/clients.server.ts#L746) and
+[native clients](../../packages/harness-baml/baml_src/bedrock-eu.baml#L7).
 
 The production endpoint is fixed to
 `https://bedrock-runtime.eu-central-1.amazonaws.com`. Each request names one of
@@ -32,6 +35,8 @@ A skipped contract probe records this known limitation for a future runtime
 upgrade; request-level redirect refusal is follow-up work. EU boot refuses the
 native and Node switches that disable TLS certificate verification. The
 separate decision transport does explicitly refuse redirects.
+See [boot validation](../../packages/harness-baml/anthropic-transport.server.ts#L49)
+and the [known-limitation probe](../../app/src/__tests__/lib/inference/bedrock-eu-contract.test.ts).
 
 The owner provisions the AWS account, model access (including Anthropic's use
 case form where required), and a dedicated runtime principal. Its IAM policy
@@ -72,6 +77,8 @@ decision endpoint; arbitrary service geography still needs the owner's
 contractual verification. Decision requests refuse redirects and never retry
 on another service. The existing private-tier endpoints keep their separate
 configuration; this setting makes no claim about their location.
+See [EU decision configuration](../../packages/harness-baml/anthropic-transport.server.ts#L104)
+and the [systemone transport](../../packages/harness-baml/jev-decide.server.ts#L280).
 
 Keep `INFERENCE_TIERS=self_deployed` to continue a private-only deployment.
 To offer EU Anthropic for new conversations, remove that restriction only after
@@ -83,6 +90,10 @@ created explicitly on Anthropic start unlocked; selecting or running a private
 turn permanently locks them for this rollout. A locked conversation cannot be
 switched back to Anthropic. A failed lock read cannot resolve through a public
 new-chat preference. There is no history-release gate in this change.
+See the [conservative schema default](../../app/src/lib/db/client.server.ts#L103),
+[owner-scoped reads](../../app/src/lib/db/conversations.server.ts#L744),
+[atomic writes](../../app/src/lib/db/conversations.server.ts#L786) and
+[turn resolution](../../app/src/lib/inference/tier.server.ts#L114).
 
 Graph file ingestion is disabled whenever the Bedrock transport is enabled,
 including under a private-only policy. This is the explicit rollout choice until
@@ -91,6 +102,9 @@ current defaults and switches. Prompt cache points reach the native Converse
 wire. Bedrock calls render unknown cost in this change; no direct API price is
 assumed. EU systemone uses reported cost when
 present and otherwise remains unknown.
+See [ingestion policy](../../app/src/lib/inference/tier-config.server.ts#L202),
+its [executor](../../app/src/lib/app-tools/index.server.ts#L83) and
+[cost accounting](../../app/src/lib/settings.ts#L493).
 
 Deploy only after merge and independent review. The live smoke is a separate
 post-merge step on dev, after the owner places credentials and confirms the

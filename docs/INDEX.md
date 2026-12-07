@@ -315,3 +315,4 @@ hames-playground/
 - [`deployment/egress-design.md`](deployment/egress-design.md) — Row 11 egress design: offline-by-default dual-stack metadata rules, service-path preservation, mutation evidence, proposed reboot ordering, and the open staging sandbox/socket decision (#432 G20).
 
 - [Self-deployed inference migration](deployment/self-deployed-migration.md) — complete rename table, one-release aliases, stored-row compatibility and server-lane migration ownership.
+- [Optional Anthropic transport](deployment/anthropic-transport.md) — regional transport configuration, account confirmations, decision routing and conversation rollout policy.

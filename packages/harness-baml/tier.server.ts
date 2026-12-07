@@ -42,6 +42,7 @@
  */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import { currentRunFrame, registerEffectiveTier } from '@hames-ai/harness-patterns/run-frame.server'
+import { assertAnthropicTransportConfigured } from './anthropic-transport.server'
 
 assertServerOnImport()
 
@@ -170,6 +171,10 @@ export function assertInferenceTier(tier: InferenceTier): void {
  * spelling of `'self_deployed'` (and only that spelling).
  */
 export function activeInferenceTier(): InferenceTier {
+  // Deployment-wide EU validation precedes both tiers, including explicit
+  // private frames whose reachability was already checked when the run opened.
+  // Routing, budgets, retry leaves and the generated-call boundary share this read.
+  assertAnthropicTransportConfigured()
   const tier = currentRunFrame()?.inference?.tier
   const named: InferenceTier | undefined =
     tier === 'verda' || tier === 'self_deployed'

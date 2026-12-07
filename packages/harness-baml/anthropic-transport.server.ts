@@ -1,5 +1,6 @@
 /** The optional EU transport. Configuration is checked at boot and before calls. */
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
+import { inferenceEnv, largeOnOpenRouter } from './inference-env.server'
 
 assertServerOnImport()
 
@@ -46,8 +47,53 @@ function required(name: string): string {
   return value
 }
 
+/** Private histories still use these endpoints in EU mode. A client name or
+ * the `modal`/`local` wire format is no evidence of endpoint geography.
+ * Remote endpoints need the operator's contractual EU confirmation; loopback
+ * stays inside this deployment. Known public provider routes are never allowed.
+ */
+function assertEuPrivateEndpointsConfigured(): void {
+  if (largeOnOpenRouter()) {
+    throw new Error('EU transport refuses LARGE_LLM_ROUTE=openrouter; no request was made.')
+  }
+  for (const name of [
+    'LARGE_LLM_BASE_URL', // includes screen and both reasoning variants
+    'SMALL_LLM_BASE_URL', // describe
+    'SMALL_LLM_DECISIONS_URL', // private systemone
+    'EMBEDDINGS_LOCAL_URL', // memory and retriever
+  ]) {
+    const raw = inferenceEnv(name)
+    if (!raw) continue // an unavailable private tier is separately refused by the host
+    let url: URL
+    try {
+      url = new URL(raw)
+    } catch {
+      throw new Error(`EU transport requires a valid ${name}; no request was made.`)
+    }
+    const hostname = url.hostname.replace(/\.$/, '')
+    const publicProvider = ['openrouter.ai', 'openai.com', 'anthropic.com', 'typesafe.ai'].some(
+      (host) => hostname === host || hostname.endsWith(`.${host}`),
+    )
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    if (
+      publicProvider ||
+      (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error(`EU transport refuses an unverified ${name}; no request was made.`)
+    }
+    if (!loopback && process.env[`${name}_EU_CONFIRMED`] !== '1') {
+      throw new Error(`EU transport requires ${name}_EU_CONFIRMED=1; no request was made.`)
+    }
+  }
+}
+
 export function assertAnthropicTransportConfigured(): void {
   if (!bedrockEuEnabled()) return
+  assertEuPrivateEndpointsConfigured()
   if (
     process.env.DANGER_ACCEPT_INVALID_CERTS === '1' ||
     process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0'

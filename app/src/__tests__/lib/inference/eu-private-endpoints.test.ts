@@ -11,6 +11,7 @@ import {
   type BamlRole,
 } from '@hames-ai/harness-baml/clients.server'
 import { assertInferenceDeploymentConfigured } from '../../../lib/inference/tier-config.server'
+import { memoryEmbeddingConfig } from '../../../lib/memory/embedder.server'
 import { BEDROCK_EU_ENV, EU_PRIVATE_ENDPOINT_CONFIRMATIONS } from '../../fixtures/bedrock-eu'
 
 const endpoints = {
@@ -36,6 +37,7 @@ it.each(Object.keys(endpoints))(
   async (endpoint) => {
     vi.stubEnv(`${endpoint}_EU_CONFIRMED`, '')
     expect(() => assertInferenceDeploymentConfigured()).toThrow(/EU_CONFIRMED/)
+    expect(() => memoryEmbeddingConfig()).toThrow(/EU_CONFIRMED/)
     for (const tier of ['anthropic', 'self_deployed'] as const) {
       await withRunFrame({ inference: { tier } }, async () => {
         for (const role of roles) {

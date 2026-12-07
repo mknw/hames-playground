@@ -2,10 +2,12 @@
 import { assertServerOnImport } from '@hames-ai/harness-patterns/assert.server'
 import type { MemoryEmbedder } from '@hames-ai/harness-patterns'
 import { embed, embeddingSpaceId } from '@hames-ai/harness-patterns/stash/embeddings.server'
+import { assertAnthropicTransportConfigured } from '@hames-ai/harness-baml/anthropic-transport.server'
 
 assertServerOnImport()
 
 export function memoryEmbeddingConfig() {
+  assertAnthropicTransportConfigured()
   return {
     provider: 'local' as const,
     model: process.env.EMBEDDINGS_LOCAL_MODEL ?? 'Qwen3-Embedding-0.6B',

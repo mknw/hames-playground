@@ -50,7 +50,7 @@ it('captures zero configured credential occurrences in native output', () => {
     }
     expect(child.error).toBeUndefined()
     expect(child.status, 'native contract subprocess exit').toBe(0)
-    expect(output).toContain('3 passed')
+    expect(output).toContain('4 passed')
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }

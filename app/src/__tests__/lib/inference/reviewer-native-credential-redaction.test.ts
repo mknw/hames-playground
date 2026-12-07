@@ -17,6 +17,14 @@ import { configureInferencePolicy } from '@hames-ai/harness-baml/clients.server'
 import '../../../lib/inference/config.server'
 import { BEDROCK_EU_ENV } from '../../fixtures/bedrock-eu'
 
+// The native provider is real; only the actor's unused MCP edge is stubbed.
+vi.mock('@hames-ai/harness-patterns/mcp-client.server', () => ({
+  listTools: async () => [],
+  callTool: async () => {
+    throw new Error('Unexpected tool dispatch in native contract')
+  },
+}))
+
 beforeEach(() => {
   for (const [k, v] of Object.entries(BEDROCK_EU_ENV)) vi.stubEnv(k, v)
   vi.stubEnv('BAML_LOG', 'warn')
@@ -214,5 +222,76 @@ it('required: native provider failure never exposes dedicated credentials in err
       Reflect.set(generated, 'ctxManager', oldCtx)
       await end(s)
     }
+  }
+})
+
+it('redacts successful parsed outputs before they can become recorded events', async () => {
+  const server = createServer((req, res) => {
+    req.resume()
+    const token = String(req.headers['x-amz-security-token'])
+    res.setHeader('content-type', 'application/json')
+    res.end(
+      JSON.stringify({
+        output: {
+          message: {
+            role: 'assistant',
+            content: [
+              {
+                text: JSON.stringify({
+                  reasoning: `${req.headers.authorization} ${token}`,
+                  tool_name: 'Return',
+                  tool_args: JSON.stringify({ response: token }),
+                  is_final: true,
+                }),
+              },
+            ],
+          },
+        },
+        stopReason: 'end_turn',
+        usage: { inputTokens: 10, outputTokens: 20 },
+      }),
+    )
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const oldRuntime = Reflect.get(generated, 'runtime')
+  const oldCtx = Reflect.get(generated, 'ctxManager')
+  try {
+    const { runtime, ctx } = native(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+    Reflect.set(generated, 'runtime', runtime)
+    Reflect.set(generated, 'ctxManager', ctx)
+    const output = await withRunFrame({ inference: { tier: 'anthropic' } }, () =>
+      guarded.LoopController(...args, { client: 'ControllerBedrockEu' }),
+    )
+    const loop = actorCritic(createActorControllerAdapter({}), vi.fn(), [], {
+      patternId: 'native-success',
+      maxRetries: 1,
+    })
+    const result = await withRunFrame({ inference: { tier: 'anthropic' } }, () =>
+      loop.fn(
+        createScope('native-success', { intent: 'answer' }),
+        createEventView({
+          sessionId: 'native-success',
+          createdAt: Date.now(),
+          events: [],
+          status: 'running',
+          data: {},
+          input: 'Contoso',
+        }),
+      ),
+    )
+    expect(result.events.filter((event) => event.type === 'controller_action')).toHaveLength(1)
+    for (const observed of [output, result.events]) {
+      for (const name of [
+        'ANTHROPIC_BEDROCK_ACCESS_KEY_ID',
+        'ANTHROPIC_BEDROCK_SECRET_ACCESS_KEY',
+        'ANTHROPIC_BEDROCK_SESSION_TOKEN',
+      ]) {
+        expect.soft(JSON.stringify(observed).includes(process.env[name]!)).toBe(false)
+      }
+    }
+  } finally {
+    Reflect.set(generated, 'runtime', oldRuntime)
+    Reflect.set(generated, 'ctxManager', oldCtx)
+    await end(server)
   }
 })

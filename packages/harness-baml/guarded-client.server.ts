@@ -23,7 +23,7 @@ export const b: typeof generated = new Proxy(generated, {
         try {
           const result = Reflect.apply(value, target, args)
           return result instanceof Promise
-            ? result.catch((error: unknown) => {
+            ? result.then(redactEuCredentials, (error: unknown) => {
                 throw redactEuCredentials(error)
               })
             : result

@@ -12,7 +12,7 @@
  * round trip against a real Postgres.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { BEDROCK_EU_ENV } from '../../fixtures/bedrock-eu'
+import { BEDROCK_EU_ENV, EU_PRIVATE_ENDPOINT_CONFIRMATIONS } from '../../fixtures/bedrock-eu'
 
 vi.mock('@hames-ai/harness-patterns/assert.server', () => ({
   assertServerOnImport: vi.fn(),
@@ -94,7 +94,11 @@ afterEach(() => {
 describe('EU rollout resolution', () => {
   beforeEach(() => {
     configureSelfDeployed()
-    for (const [k, v] of Object.entries(BEDROCK_EU_ENV)) vi.stubEnv(k, v)
+    for (const [k, v] of Object.entries({
+      ...BEDROCK_EU_ENV,
+      ...EU_PRIVATE_ENDPOINT_CONFIRMATIONS,
+    }))
+      vi.stubEnv(k, v)
     setConversationInferenceTier.mockResolvedValue(undefined)
   })
   it('projects locked sidebar histories to private even with an Anthropic seed', () => {

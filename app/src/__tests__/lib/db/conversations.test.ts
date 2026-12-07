@@ -123,6 +123,39 @@ describe('EU rollout history lock', () => {
     await saveTurn(input)
     expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
   })
+  it('locks a newly created private history before its first turn is saved', async () => {
+    const input = row('self_deployed')
+    await createConversation(input)
+    await expect(
+      setConversationInferenceTier(input.id, TEST_USER, 'anthropic', true),
+    ).rejects.toThrow(/stay private/)
+    expect(await getConversationInferenceTier(input.id, TEST_USER, true)).toBe('self_deployed')
+  })
+  it('refuses public routing of a locked history before any generated call', async () => {
+    const { BEDROCK_EU_ENV } = await import('../../fixtures/bedrock-eu')
+    const { withRunFrame } = await import('@hames-ai/harness-patterns/run-frame.server')
+    const { clientOverrideFor } = await import('@hames-ai/harness-baml/clients.server')
+    const { b } = await import('@hames-ai/harness-baml/guarded-client.server')
+    const { b: generated } = await import('@hames-ai/harness-baml/baml_client')
+    const input = row('self_deployed')
+    await seedRow(input)
+    const tier = await getConversationInferenceTier(input.id, TEST_USER, true)
+    expect(tier).toBe('self_deployed')
+    const invoke = vi.spyOn(generated, 'GenerateConversationTitle').mockResolvedValue('Contoso')
+    try {
+      for (const [k, v] of Object.entries(BEDROCK_EU_ENV)) vi.stubEnv(k, v)
+      vi.stubEnv('LARGE_LLM_ROUTE', 'openrouter')
+      await withRunFrame({ inference: { tier: tier! } }, async () => {
+        expect(() => b.GenerateConversationTitle('Contoso', clientOverrideFor('describe'))).toThrow(
+          /EU/,
+        )
+      })
+      expect(invoke).not.toHaveBeenCalled()
+    } finally {
+      invoke.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
   it('owner-scopes reads and writes and permits an unpersisted new conversation', async () => {
     const input = row('self_deployed')
     await seedRow(input)

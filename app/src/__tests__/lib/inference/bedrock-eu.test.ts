@@ -21,10 +21,11 @@ import {
   assertInferenceDeploymentConfigured,
   graphFileIngestEnabled,
 } from '../../../lib/inference/tier-config.server'
-import { BEDROCK_EU_ENV } from '../../fixtures/bedrock-eu'
+import { BEDROCK_EU_ENV, EU_PRIVATE_ENDPOINT_CONFIRMATIONS } from '../../fixtures/bedrock-eu'
 
 beforeEach(() => {
-  for (const [k, v] of Object.entries(BEDROCK_EU_ENV)) vi.stubEnv(k, v)
+  for (const [k, v] of Object.entries({ ...BEDROCK_EU_ENV, ...EU_PRIVATE_ENDPOINT_CONFIRMATIONS }))
+    vi.stubEnv(k, v)
   vi.stubEnv('INFERENCE_TIERS', '')
   vi.stubEnv('LARGE_LLM_BASE_URL', 'https://chat.contoso.example/v1')
   vi.stubEnv('LARGE_LLM_API_KEY', 'synthetic-private-key')

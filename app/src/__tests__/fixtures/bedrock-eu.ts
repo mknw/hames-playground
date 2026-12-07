@@ -11,3 +11,11 @@ export const BEDROCK_EU_ENV = {
   ANTHROPIC_EU_DECISIONS_EU_CONFIRMED: '1',
   ANTHROPIC_EU_DECISIONS_ZDR_CONFIRMED: '1',
 } as const
+
+/** Confirmation records for synthetic remote private endpoints, when configured. */
+export const EU_PRIVATE_ENDPOINT_CONFIRMATIONS = {
+  LARGE_LLM_BASE_URL_EU_CONFIRMED: '1',
+  SMALL_LLM_BASE_URL_EU_CONFIRMED: '1',
+  SMALL_LLM_DECISIONS_URL_EU_CONFIRMED: '1',
+  EMBEDDINGS_LOCAL_URL_EU_CONFIRMED: '1',
+} as const

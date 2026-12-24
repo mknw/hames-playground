@@ -189,7 +189,7 @@ sources in `docker/fetch-guard/`): the pinned upstream image plus a rule on the
 HTTP client's redirect step.
 
 - A redirect is followed when it keeps the host, or only adds or removes a
-  leading `www.`; `http` to `https` is such a redirect. The port may change.
+  leading `www.`. The scheme and the port may change, `https` to `http` included.
 - Any other host is refused at every hop. The tool returns an error that says so
   without naming the target.
 - `fetch` reads `robots.txt` first, so a site whose `robots.txt` redirects to

@@ -12,7 +12,9 @@ unset, or any other value, keeps the refusal.
 
 It is the entrypoint rather than a start-up hook so that it fails closed: an
 httpx without the method patched here stops the server instead of serving
-unguarded.
+unguarded. An httpx that keeps the method but stops calling it, or a server that
+fetches with another client, is NOT stopped: before moving an upstream digest,
+check which client it fetches with and run ``scripts/check-fetch-redirects.sh``.
 """
 
 import os

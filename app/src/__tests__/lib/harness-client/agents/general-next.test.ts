@@ -1248,6 +1248,17 @@ describe('general-next composition', () => {
     expect(result.response).toBe('synthetic answer')
   })
 
+  // #754: the gateway's web servers run from images built on the host. Without them
+  // and with `EXA_TOOLS=off` no web tool exists, and every turn was refused.
+  // MUTATION: declare `'web'` unconditionally in infoGuard or `addressSources`.
+  it('a gateway with no web tool at all still RUNS a turn', async () => {
+    gateway.names = [...GRAPH, 'get_neo4j_schema', 'read_neo4j_cypher', ...CONTEXT7]
+    const result = await run()
+    expect(composition.egress.addressSources).toEqual(['context7', 'graph'])
+    expect(result.status).not.toBe('error')
+    expect(result.response).toBe('synthetic answer')
+  })
+
   // Onboarding ("what can you do?"): synthesis carries a guide built from what this
   // composition actually holds, and the host's examples page. MUTATION: hand
   // `capabilityGuide` a fixed `web: ['search']` in general-next.server.ts, or drop

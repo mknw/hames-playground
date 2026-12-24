@@ -21,9 +21,9 @@ const catalog = parse(read('configs/custom-catalog.yaml')) as {
 }
 
 describe.each([
-  ['fetch', 'fetch'],
-  ['web_search', 'web-search'],
-])('the %s server', (server, name) => {
+  ['fetch', 'fetch', 'mcp_server_fetch'],
+  ['web_search', 'web-search', 'duckduckgo_mcp_server.server'],
+])('the %s server', (server, name, module) => {
   it('runs the guarded image, with its redirect switch', () => {
     expect(catalog.registry[server].image).toBe(`hames-mcp-${name}:local`)
     expect(catalog.registry[server].env).toContainEqual({
@@ -35,7 +35,11 @@ describe.each([
   it('builds that image from a digest-pinned upstream, with the guard as its entrypoint', () => {
     const dockerfile = read(`docker/fetch-guard/Dockerfile.${name}`)
     expect(dockerfile).toMatch(/^FROM \S+@sha256:[0-9a-f]{64}$/m)
-    expect(dockerfile).toMatch(/^ENTRYPOINT \["python", "\/app\/redirect_guard\.py", "[\w.]+"\]$/m)
+    // The last one wins, so it must be the only one; the image test starts the
+    // server itself and would not see a wrong module here.
+    expect(dockerfile.match(/^(ENTRYPOINT|CMD).*$/gm)).toEqual([
+      `ENTRYPOINT ["python", "/app/redirect_guard.py", "${module}"]`,
+    ])
   })
 
   it('leaves the switch unset in the shipped gateway configs, which keeps the rule', () => {

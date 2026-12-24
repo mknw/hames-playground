@@ -875,6 +875,12 @@ jobs:
           scripts/bootstrap-vps.test.sh --clone-image
           scripts/bootstrap-vps.test.sh --clone-image-mutations
 
+      # The gateway's two web servers are built locally (#754): build both and
+      # run the redirect rule inside each, then break it and require a red run.
+      - name: MCP web images · redirect rule
+        working-directory: .
+        run: scripts/check-fetch-redirects.sh --mutations
+
       # A container that builds but does not boot is not a passing gate. This
       # runs the image with NO dependencies attached: /api/health is a liveness
       # probe that touches none of them, and the routine scheduler's tick

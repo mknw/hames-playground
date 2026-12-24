@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Builds the two guarded MCP web images and runs the redirect rule's test inside
+# each one, with no network (#754). `--mutations` then breaks the guard on
+# purpose and fails unless the test turns red. DOCKER=podman works too.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+dir=$root/docker/fetch-guard
+docker=${DOCKER:-docker}
+hosts=()
+for host in a.test www.a.test sub.a.test b.test www.b.test c.test; do
+  hosts+=(--add-host "$host:127.0.0.1")
+done
+
+run_test() { # NAME SERVER_MODULE [docker run argument...]
+  local name=$1 module=$2
+  shift 2
+  "$docker" run --rm --network none "${hosts[@]}" \
+    -v "$dir/redirect_guard_test.py:/test/redirect_guard_test.py:ro" "$@" \
+    --entrypoint python "hames-mcp-$name:local" /test/redirect_guard_test.py "$module"
+}
+
+for pair in fetch:mcp_server_fetch web-search:duckduckgo_mcp_server.server; do
+  name=${pair%%:*} module=${pair#*:}
+  echo "== $name"
+  "$docker" build --quiet -t "hames-mcp-$name:local" -f "$dir/Dockerfile.$name" "$dir" >/dev/null
+  run_test "$name" "$module"
+done
+
+[[ ${1:-} == --mutations ]] || exit 0
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mutate() { # LABEL SED_EXPRESSION
+  sed "$2" "$dir/redirect_guard.py" >"$scratch/redirect_guard.py"
+  if cmp -s "$dir/redirect_guard.py" "$scratch/redirect_guard.py"; then
+    echo "mutation '$1' changed nothing" >&2
+    exit 1
+  fi
+  if run_test fetch mcp_server_fetch \
+    -v "$scratch/redirect_guard.py:/app/redirect_guard.py:ro" >"$scratch/out" 2>&1; then
+    echo "mutation '$1' SURVIVED" >&2
+    exit 1
+  fi
+  grep -q '^FAIL ' "$scratch/out" || {
+    echo "mutation '$1' broke the run instead of failing a case:" >&2
+    cat "$scratch/out" >&2
+    exit 1
+  }
+  echo "mutation '$1' is caught: $(grep -c '^FAIL ' "$scratch/out") case(s) red"
+}
+
+mutate 'never refuses' 's/if _bare_host(target.url) != _bare_host(request.url):/if False:/'
+mutate 'www not ignored' 's/return url.raw_host.removeprefix(b"www.")/return url.raw_host/'
+mutate 'switch ignored' 's/!= "any":/!= "never":/'
+mutate 'any value opens' 's/if os.environ.get("FETCH_REDIRECTS", "").strip() != "any":/if not os.environ.get("FETCH_REDIRECTS", "").strip():/'

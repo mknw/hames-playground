@@ -61,6 +61,9 @@ before the first `docker compose up` on a machine that already has the stack.
   `docker-compose.yaml` says why, and what a bump needs first
 - **Ports**: 127.0.0.1:8811:8811
 - **MCP Servers**: neo4j-cypher, fetch, web_search, context7, rust-mcp-filesystem, redis, playwright. None reaches Postgres: agents get no database access (#412), so the gateway is given no Postgres credential
+- **Local images**: `fetch` and `web_search` run from images built on the host
+  (`make mcp-images`, #754); compose does not build them. See
+  [MCP_GATEWAY.md](MCP_GATEWAY.md#redirects-from-fetch-and-fetch_content-754)
 - **Transport**: streaming
 - **Config**: reads the RENDERED `/mcp/rendered/config.yaml`, written by the
   one-shot `mcp-config` service from `configs/mcp-config.yaml` with the root

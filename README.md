@@ -81,6 +81,7 @@ cd hames-playground
 #    gateway mode isolated". `make check-docker` checks before you start.
 cp .env.example .env
 make check-docker
+make mcp-images                   # builds the gateway's two web servers
 docker compose up -d
 docker compose ps                 # all five services should be Up
 

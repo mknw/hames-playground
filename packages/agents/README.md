@@ -79,6 +79,7 @@ already connected to each other) and load a small demo graph:
 
 ```bash
 git clone https://github.com/mknw/hames-playground.git && cd hames-playground
+make mcp-images
 docker compose up -d
 ./scripts/import-neo4j.sh neo4j_dumps/seed-data.cypher
 ```

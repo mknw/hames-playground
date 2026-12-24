@@ -9,11 +9,13 @@ for those. Never use `down -v`, reset data volumes or prune retained images.
 
 The gateway's `fetch` and `web_search` servers are built on the host (#754).
 This gate does not recreate the gateway, but the next restart of it, a reboot
-included, reads the checkout's catalog. After a release that adds or changes
-`docker/fetch-guard/`, build both images (the two `docker build` lines in
-[PREVIEW.md](../PREVIEW.md)) and then recreate the gateway alone:
-`docker compose up -d --no-deps --force-recreate mcp-gateway`. Until both are
-built, do not restart it.
+included, reads the checkout's catalog. §3's images stage builds both images.
+After a release that adds or changes `docker/fetch-guard/` or
+`configs/custom-catalog.yaml`, recreate the gateway alone **after §3's postboot
+check passes**, because the check refuses a changed gateway container:
+`docker compose up -d --no-deps --force-recreate mcp-gateway`. Until then it
+keeps its old catalog and its old web servers. Do not restart it between the
+checkout and the images stage.
 
 The §1 `predict` command renders the pinned target's Compose files without
 moving the release checkout, checks protected-service hashes, and records its

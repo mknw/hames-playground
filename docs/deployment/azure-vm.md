@@ -213,6 +213,9 @@ After adopting G13, the owner must recreate their own stack once with
 
 ```bash
 cd /opt/hames
+# The gateway's fetch and web_search servers are built here, not pulled (#754).
+docker build -t hames-mcp-fetch:local -f docker/fetch-guard/Dockerfile.fetch docker/fetch-guard
+docker build -t hames-mcp-web-search:local -f docker/fetch-guard/Dockerfile.web-search docker/fetch-guard
 docker compose up -d                 # (Engine >= 28 is gated by bootstrap-vps.sh) neo4j, postgres, redis-stack, mcp-gateway, doc-convert
 docker compose ps                    # all healthy?
 
@@ -383,6 +386,11 @@ cd /opt/hames && ( umask 022; git pull )
 ( cd /opt/hames/app && pnpm build )
 sudo systemctl restart hames-app
 ( cd /opt/hames && docker compose pull && docker compose up -d )   # only if the gateway image moved
+# Only if docker/fetch-guard/ changed: the two `docker build` lines of section 5.
+# Only if docker/fetch-guard/ or configs/custom-catalog.yaml changed, and after
+# those builds: recreate the gateway, which keeps the catalog and images it
+# started with (`up -d` alone does not).
+( cd /opt/hames && docker compose up -d --no-deps --force-recreate mcp-gateway )
 ```
 
 **Logs:** `journalctl -u hames-app` (UI) · `docker compose logs -f mcp-gateway` (gateway).

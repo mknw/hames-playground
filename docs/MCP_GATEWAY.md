@@ -164,6 +164,9 @@ mcp-gateway:
 ### Starting the Gateway
 
 ```bash
+# Build the gateway's fetch and web_search servers, which no registry has (#754)
+make mcp-images
+
 # Start all services (including gateway)
 docker compose up -d
 

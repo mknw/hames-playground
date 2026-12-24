@@ -20,7 +20,8 @@ run_test() { # NAME SERVER_MODULE [docker run argument...]
     --entrypoint python "hames-mcp-$name:local" /test/redirect_guard_test.py "$module"
 }
 
-for pair in fetch:mcp_server_fetch web-search:duckduckgo_mcp_server.server; do
+servers=(fetch:mcp_server_fetch web-search:duckduckgo_mcp_server.server)
+for pair in "${servers[@]}"; do
   name=${pair%%:*} module=${pair#*:}
   echo "== $name"
   "$docker" build --quiet -t "hames-mcp-$name:local" -f "$dir/Dockerfile.$name" "$dir" >/dev/null
@@ -32,25 +33,30 @@ done
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mutate() { # LABEL SED_EXPRESSION
+  local pair
   sed "$2" "$dir/redirect_guard.py" >"$scratch/redirect_guard.py"
   if cmp -s "$dir/redirect_guard.py" "$scratch/redirect_guard.py"; then
     echo "mutation '$1' changed nothing" >&2
     exit 1
   fi
-  if run_test fetch mcp_server_fetch \
-    -v "$scratch/redirect_guard.py:/app/redirect_guard.py:ro" >"$scratch/out" 2>&1; then
-    echo "mutation '$1' SURVIVED" >&2
-    exit 1
-  fi
-  grep -q '^FAIL ' "$scratch/out" || {
-    echo "mutation '$1' broke the run instead of failing a case:" >&2
-    cat "$scratch/out" >&2
-    exit 1
-  }
-  echo "mutation '$1' is caught: $(grep -c '^FAIL ' "$scratch/out") case(s) red"
+  for pair in "${servers[@]}"; do
+    if run_test "${pair%%:*}" "${pair#*:}" \
+      -v "$scratch/redirect_guard.py:/app/redirect_guard.py:ro" >"$scratch/out" 2>&1; then
+      echo "mutation '$1' SURVIVED in ${pair%%:*}" >&2
+      exit 1
+    fi
+    grep -q '^FAIL ' "$scratch/out" || {
+      echo "mutation '$1' broke the run instead of failing a case:" >&2
+      cat "$scratch/out" >&2
+      exit 1
+    }
+    echo "mutation '$1' is caught in ${pair%%:*}: $(grep -c '^FAIL ' "$scratch/out") case(s) red"
+  done
 }
 
 mutate 'never refuses' 's/if _bare_host(target.url) != _bare_host(request.url):/if False:/'
+mutate 'first hop only' 's/if _bare_host(target.url)/if not response.history and _bare_host(target.url)/'
+mutate 'only the same scheme is held' 's/!= _bare_host(request.url):/!= _bare_host(request.url) and target.url.scheme == request.url.scheme:/'
 mutate 'www not ignored' 's/return url.raw_host.removeprefix(b"www.")/return url.raw_host/'
 mutate 'switch ignored' 's/!= "any":/!= "never":/'
 mutate 'any value opens' 's/if os.environ.get("FETCH_REDIRECTS", "").strip() != "any":/if not os.environ.get("FETCH_REDIRECTS", "").strip():/'

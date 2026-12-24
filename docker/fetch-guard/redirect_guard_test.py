@@ -91,7 +91,8 @@ def case(name, url, *, followed, value=None, says=redirect_guard.REFUSAL):
     env = {"PATH": os.environ["PATH"]}
     if value is not None:
         env["FETCH_REDIRECTS"] = value
-    text = asyncio.run(call(url, env))
+    # A server that dies at start never answers: fail here, not at the job's cap.
+    text = asyncio.run(asyncio.wait_for(call(url, env), 60))
     if followed:
         ok = "page served by" in text
     else:
@@ -101,6 +102,16 @@ def case(name, url, *, followed, value=None, says=redirect_guard.REFUSAL):
     check(name, ok, f"seen={SEEN} text={text[:300]!r}")
 
 
+def step(name, location, *, followed):
+    request = httpx.Request("GET", "http://a.test/page")
+    response = httpx.Response(301, headers={"Location": location}, request=request)
+    try:
+        target = str(httpx.AsyncClient()._build_redirect_request(request, response).url)
+    except httpx.RequestError as error:
+        target = str(error)
+    check(name, target == (location if followed else redirect_guard.REFUSAL), target)
+
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Site)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -108,6 +119,11 @@ def main():
     case("another host is refused", chain("a.test", "b.test"), followed=False)
     case("a subdomain is refused", chain("a.test", "sub.a.test"), followed=False)
     case("another host behind www. is refused", chain("a.test", "www.b.test"), followed=False)
+    case(
+        "another host on a later hop is refused",
+        chain("a.test", "a.test", "b.test"),
+        followed=False,
+    )
     case("the same host is followed", chain("a.test", "a.test"), followed=True)
     case("adding www. is followed", chain("a.test", "www.a.test"), followed=True)
     case("removing www. is followed", chain("www.a.test", "a.test"), followed=True)
@@ -123,12 +139,15 @@ def main():
             says="Failed to fetch robots.txt",
         )
 
-    # http -> https on one host, on httpx's own redirect step (no TLS server).
+    # On httpx's own redirect step: no TLS server, second port or odd names here.
     redirect_guard.install()
-    request = httpx.Request("GET", "http://a.test/page")
-    response = httpx.Response(301, headers={"Location": "https://a.test/page"}, request=request)
-    target = httpx.AsyncClient()._build_redirect_request(request, response)
-    check("http to https on the same host is followed", str(target.url) == "https://a.test/page")
+    step("http to https on the same host is followed", "https://a.test/page", followed=True)
+    step("another port on the same host is followed", "http://a.test:8443/page", followed=True)
+    step("http to https on another host is refused", "https://b.test/page", followed=False)
+    step("a scheme-relative redirect elsewhere is refused", "//b.test/page", followed=False)
+    step("the asked host as userinfo is refused", "http://a.test@b.test/page", followed=False)
+    step("only one leading www. is ignored", "http://www.www.a.test/page", followed=False)
+    step("a host that only starts with w is refused", "http://wa.test/page", followed=False)
 
     httpd.shutdown()
     if FAILURES:

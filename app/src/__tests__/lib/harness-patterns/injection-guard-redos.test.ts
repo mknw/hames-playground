@@ -425,6 +425,19 @@ describe('ReDoS: the corpus is bounded by test, not by claim', () => {
     expect(bestOf(() => sanitizeText(page, [rule]))).toBeLessThan(100)
   })
 
+  // `TRIGGERS` holds one input per rule and `exfil-data-url`'s enters by the
+  // scheme; these enter by the protocol-relative branch.
+  it.each(['.//', '//?&', `.//a/${'A'.repeat(63)}!`])(
+    "exfil-data-url's protocol-relative branch stays linear: %j",
+    (unit) => {
+      const cost = (n: number) => {
+        const page = unit.repeat(Math.floor(n / unit.length))
+        return bestOf(() => sanitizeText(page, INJECTION_RULES))
+      }
+      expect(cost(200_000)).toBeLessThan(Math.max(8 * cost(50_000), 100))
+    },
+  )
+
   it("exfil-data-url's offset-mapped pass stays linear in spans x earlier edits", () => {
     // URL-interpretation-seam slice 5: the URL rule's matches are located
     // through an offset map that every earlier pass recorded, so a hostile page

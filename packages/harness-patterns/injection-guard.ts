@@ -1139,15 +1139,95 @@ export function sanitizeText(
   rules: readonly InjectionRule[],
   startIndex = 0,
 ): TextSanitizeResult {
+  const steps = sanitizeTextPasses(text, rules, startIndex, false)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/**
+ * Document-only cooperative driver of the SAME passes. The caller must yield
+ * to the event loop after each step; a microtask is not sufficient. Search
+ * windows overlap, but rewrites and the offset map still cover the whole leaf.
+ * Only the built-in corpus is supported: its longest bounded match is the
+ * 2,205-character image rule, and both unbounded tails are extended explicitly.
+ */
+export function sanitizeTextInSteps(text: string): Generator<void, TextSanitizeResult> {
+  return sanitizeTextPasses(text, INJECTION_RULES, 0, true)
+}
+
+/** @internal Document search window; exported for boundary regression tests. */
+export const GUARD_SEARCH_CHARS = 8_192
+const GUARD_LOOKAHEAD_CHARS = 4_096
+// Refuse pathological report/span sizes, never return a partially checked copy.
+const GUARD_MAX_MATCHES_PER_RULE = 8_192
+const GUARD_MAX_SPAN_CHARS = 65_536
+
+function* documentMatches(text: string, rule: InjectionRule): Generator<void, UrlSpanRange[]> {
+  // Clone: another turn may use the corpus's RegExp while this one yields.
+  const re = new RegExp(rule.re.source, rule.re.flags)
+  const tail = rule.re.source.match(/(\[(?:\\.|[^\]\\])+\])(?:\+|\{\d+,\})$/)
+  const extend = tail ? new RegExp(`${tail[1]}*`, 'y') : undefined
+  const found: UrlSpanRange[] = []
+  let cursor = 0
+  while (cursor < text.length) {
+    // Two characters retain the URL rule's lookbehind; they also retain ^/\b
+    // context without inventing a start-of-input at the window boundary.
+    const from = Math.max(0, cursor - 2)
+    const boundary = Math.min(text.length, cursor + GUARD_SEARCH_CHARS)
+    const to = Math.min(text.length, boundary + GUARD_LOOKAHEAD_CHARS)
+    const window = text.slice(from, to)
+    re.lastIndex = cursor - from
+    let m: RegExpExecArray | null
+    while ((m = re.exec(window)) !== null) {
+      const start = from + m.index
+      if (start >= boundary) break // the next window owns this start
+      let end = start + m[0].length
+      if (extend && end === to) {
+        // Never truncate an unbounded URL tail at a split. Its simple terminal
+        // class has no backtracking, and is extended in bounded steps too.
+        while (end < text.length) {
+          const piece = text.slice(end, end + GUARD_SEARCH_CHARS)
+          extend.lastIndex = 0
+          const length = extend.exec(piece)![0].length
+          end += length
+          if (end - start > GUARD_MAX_SPAN_CHARS) throw new Error('Document guard: span limit')
+          if (length < piece.length) break
+          yield
+        }
+      }
+      if (found.length >= GUARD_MAX_MATCHES_PER_RULE) throw new Error('Document guard: match limit')
+      found.push({ start, end })
+      cursor = end
+      re.lastIndex = end - from
+      if (end >= to) break
+    }
+    cursor = Math.max(cursor, boundary)
+    yield
+  }
+  return found
+}
+
+function* sanitizeTextPasses(
+  text: string,
+  rules: readonly InjectionRule[],
+  startIndex: number,
+  cooperative: boolean,
+): Generator<void, TextSanitizeResult> {
   const findings: SanitizeFinding[] = []
   const map = new OffsetMap()
   let out = text
   let n = startIndex
 
   for (const rule of rules) {
-    rule.re.lastIndex = 0
-    if (!rule.re.test(out)) continue
-    rule.re.lastIndex = 0
+    const found = cooperative ? yield* documentMatches(out, rule) : undefined
+    if (found) {
+      if (found.length === 0) continue
+    } else {
+      rule.re.lastIndex = 0
+      if (!rule.re.test(out)) continue
+      rule.re.lastIndex = 0
+    }
 
     const edits: TextEdit[] = []
     const piece = rule.id === SEAM_URL_RULE ? LINK_PIECE : WHOLE_MATCH
@@ -1203,7 +1283,19 @@ export function sanitizeText(
     }
 
     if (rule.id === SEAM_URL_RULE) {
-      out = rewriteThroughSeam(text, out, rule.re, map, rewrite)
+      out = rewriteThroughSeam(text, out, rule.re, map, rewrite, found)
+    } else if (found) {
+      const parts: string[] = []
+      let cursor = 0
+      for (const [i, range] of found.entries()) {
+        parts.push(
+          out.slice(cursor, range.start),
+          rewrite(out.slice(range.start, range.end), range.start, range.start),
+        )
+        cursor = range.end
+        if (i % 256 === 255) yield
+      }
+      out = parts.join('') + out.slice(cursor)
     } else {
       out = out.replace(rule.re, (match, ...rest) => {
         // `String.replace` passes the offset as the second-to-last argument
@@ -1237,11 +1329,14 @@ function rewriteThroughSeam(
   detector: RegExp,
   map: OffsetMap,
   rewrite: (match: string, at: number, offset: number) => string,
+  ranges?: UrlSpanRange[],
 ): string {
-  const found: UrlSpanRange[] = [...current.matchAll(detector)].map((m) => ({
-    start: m.index,
-    end: m.index + m[0].length,
-  }))
+  const found: UrlSpanRange[] =
+    ranges ??
+    [...current.matchAll(detector)].map((m) => ({
+      start: m.index,
+      end: m.index + m[0].length,
+    }))
   const { spans } = interpretUrlSpans(
     original,
     found.map((range) => map.toOriginal(range)),

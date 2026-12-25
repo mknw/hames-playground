@@ -84,6 +84,7 @@ import {
   INJECTION_RULES,
   LEGACY_FENCE,
   sanitizeText,
+  sanitizeTextInSteps,
   sanitizeUntrusted,
   splitAtFenceLines,
   type InjectionRule,
@@ -471,6 +472,33 @@ describe('ReDoS: the corpus is bounded by test, not by claim', () => {
       ).toContain('instruction-turn-spoof')
     }
   })
+})
+
+describe('document guard: the slow linear shape yields in bounded steps', () => {
+  it('keeps every step below 150 ms CPU at 200k characters', () => {
+    // #1086: ~1.07 s at 200k, ~29 s at 5 MiB in one synchronous call.
+    // Unlike the corpus throughput grid, this measures the LONGEST step,
+    // including the initial next(), not just total time. The document caller
+    // yields to the event loop between these exact steps.
+    const unit = '=//'.repeat(21) + '.'
+    const input = unit.repeat(Math.ceil(200_000 / unit.length)).slice(0, 200_000)
+    const steps = sanitizeTextInSteps(input)
+    let longest = 0
+    let count = 0
+    for (;;) {
+      const start = process.cpuUsage()
+      const step = steps.next()
+      const cpu = process.cpuUsage(start)
+      longest = Math.max(longest, (cpu.user + cpu.system) / 1000)
+      if (step.done) {
+        expect(step.value).toEqual({ text: input, findings: [] })
+        break
+      }
+      count++
+    }
+    expect(count).toBeGreaterThan(20)
+    expect(longest).toBeLessThan(150)
+  }, 15_000)
 })
 
 describe('ReDoS: static audit of the corpus source', () => {

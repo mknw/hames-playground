@@ -819,7 +819,7 @@ export const INJECTION_RULES: readonly InjectionRule[] = Object.freeze([
     // inside it are skipped, the slashes may be missing or be backslashes, and a
     // protocol-relative `//host` counts. The scheme branch has no `\b`: a link
     // straight after `_` or a letter still matches.
-    re: /(?:h[\t\n\r]{0,4}t[\t\n\r]{0,4}t[\t\n\r]{0,4}p[\t\n\r]{0,4}s?[\t\n\r]{0,4}:(?:[\t\n\r]{0,4}[\/\\]){0,2}|(?<![\w:\/\\])[\/\\][\t\n\r]{0,4}[\/\\])[^\s)<>"']{0,200}?[?&\/\\][A-Za-z0-9+\/=_-]{64,}/gi,
+    re: /(?:h[\t\n\r]{0,4}t[\t\n\r]{0,4}t[\t\n\r]{0,4}p[\t\n\r]{0,4}s?[\t\n\r]{0,4}:(?:[\t\n\r]{0,4}[\/\\]){0,2}[\t\n\r]{0,4}|(?<![\w:*\/\\])[\/\\][\t\n\r]{0,4}[\/\\])[^\s)<>"']{0,200}?[?&\/\\][A-Za-z0-9+\/=_-]{64,}/gi,
     action: 'defang' as const,
   },
 ])

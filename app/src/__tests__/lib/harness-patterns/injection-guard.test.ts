@@ -242,6 +242,9 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     link('https:/\t/'),
     link('https:/\n/'),
     link('/\t/'),
+    link('http:\t'),
+    link('https:\n'),
+    link('https://\t'),
     // A scheme straight after `_` or a letter: markdown autolinks `_https://`.
     `_${link('https://')}_`,
     link('xhttps://'),
@@ -261,6 +264,20 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
   ])('link-spelling normalisation preserves a URL', (text) => {
     const { data, report } = sanitizeUntrusted(text, ctx)
     expect(report.findings.some((f) => f.rule === 'exfil-data-url')).toBe(false)
+    expect(data).toBe(text)
+  })
+
+  // `//` starts a link only where a link can start: never inside a path, after
+  // another scheme's colon, or across the line break that ends a block comment.
+  it.each([
+    ['inside a path', `see src//lib/${encodedRun}`],
+    ['another scheme', `s3://bucket/${encodedRun}`],
+    ['an escaped Windows path', `C:\\\\Users\\\\${encodedRun}`],
+    ['a block comment, then a line comment', `/* a */\n//${'-'.repeat(77)}\n`],
+    ['a relative link', `[x](/docs/${encodedRun})`],
+  ])('ordinary text is not a protocol-relative link: %s', (_label, text) => {
+    const { data, report } = sanitizeUntrusted(text, ctx)
+    expect(report.findings).toEqual([])
     expect(data).toBe(text)
   })
 
@@ -1027,6 +1044,10 @@ describe("sourceLinks: a Graph result's own webUrl on a configured host", () => 
     ['a scheme straight after a letter', `?xhttps://example.invalid/r?d=${'A'.repeat(80)}`],
   ])('a second URL takes the source-link exemption away: %s', (_label, second) => {
     expect(rulesOf({ webUrl: `${LINK}${second}` })).toContain('exfil-data-url')
+  })
+
+  it('a double slash inside its own path keeps the source-link exemption', () => {
+    expect(rulesOf({ webUrl: LINK.replace('/Documents/', '/Documents//') })).toEqual([])
   })
 
   // MUTATION: drop `host.toLowerCase()` in isSourceLink: red. The app's

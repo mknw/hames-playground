@@ -245,6 +245,8 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     link('http:\t'),
     link('https:\n'),
     link('https://\t'),
+    `![x][r]\n\n[r]:${link('//')}`,
+    link('/'.repeat(70)),
     // A scheme straight after `_` or a letter: markdown autolinks `_https://`.
     `_${link('https://')}_`,
     link('xhttps://'),
@@ -275,6 +277,7 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     ['an escaped Windows path', `C:\\\\Users\\\\${encodedRun}`],
     ['a block comment, then a line comment', `/* a */\n//${'-'.repeat(77)}\n`],
     ['a relative link', `[x](/docs/${encodedRun})`],
+    ['a divider line', `${'/'.repeat(80)}\n// Section`],
   ])('ordinary text is not a protocol-relative link: %s', (_label, text) => {
     const { data, report } = sanitizeUntrusted(text, ctx)
     expect(report.findings).toEqual([])

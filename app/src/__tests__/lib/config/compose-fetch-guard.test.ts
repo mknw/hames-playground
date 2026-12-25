@@ -34,10 +34,13 @@ describe.each([
 
   it('builds that image from a digest-pinned upstream, with the guard as its entrypoint', () => {
     const dockerfile = read(`docker/fetch-guard/Dockerfile.${name}`)
-    expect(dockerfile).toMatch(/^FROM \S+@sha256:[0-9a-f]{64}$/m)
-    // The last one wins, so it must be the only one; the image test starts the
-    // server itself and would not see a wrong module here.
-    expect(dockerfile.match(/^(ENTRYPOINT|CMD).*$/gm)).toEqual([
+    // Every instruction: a second ENTRYPOINT wins, in any case or indentation. The
+    // image test starts the server itself and would not see that, nor a wrong
+    // module here.
+    const lines = dockerfile.split('\n').filter((line) => line.trim() && !line.startsWith('#'))
+    expect(lines).toEqual([
+      expect.stringMatching(/^FROM \S+@sha256:[0-9a-f]{64}$/),
+      'COPY redirect_guard.py /app/redirect_guard.py',
       `ENTRYPOINT ["python", "/app/redirect_guard.py", "${module}"]`,
     ])
   })

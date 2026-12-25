@@ -1740,9 +1740,10 @@ stage_images() {
   fi
   run dc pull --ignore-buildable --quiet
   # The gateway pulls its catalog servers itself, but a failed pull there is a
-  # warning and the server just contributes 0 tools (#412). Pulling the four
-  # allow-listed images here, on the host, makes a failure stop this run. Any
-  # registry login belongs on the host too, never in docker-config.json (#422).
+  # warning and the server just contributes 0 tools (#412). Pulling (or building)
+  # the four allow-listed images here, on the host, makes a failure stop this
+  # run. Any registry login belongs on the host too, never in docker-config.json
+  # (#422).
   local srv img
   for srv in $PREVIEW_SERVERS; do
     img=$(catalog_image "$srv")
@@ -1753,6 +1754,12 @@ stage_images() {
     if [[ -z $img ]]; then
       refuse "configs/custom-catalog.yaml names no image for MCP server $srv"
       return 0
+    fi
+    if [[ $img == hames-mcp-*:local ]]; then
+      # Built here: the pinned upstream server plus the redirect rule (#754).
+      local name=${img#hames-mcp-}
+      run sudo docker build --quiet -t "$img" -f "$APP_DIR/docker/fetch-guard/Dockerfile.${name%:local}" "$APP_DIR/docker/fetch-guard"
+      continue
     fi
     run sudo docker pull --quiet "$img"
   done
@@ -2101,7 +2108,7 @@ stage_smoke() {
   else
     ok "1b gateway servers: ${enabled% }"
     if [[ $count == "$PREVIEW_TOOL_COUNT" ]]; then ok "1b $count tools listed"; else
-      warn "1b ${count:-?} tools listed (expected $PREVIEW_TOOL_COUNT; ±1 after an MCP image bump is a re-check, 134 is the un-narrowed surface)"
+      warn "1b ${count:-?} tools listed (expected $PREVIEW_TOOL_COUNT; fetch/web_search missing? build their two images (docs/PREVIEW.md §6) and recreate mcp-gateway; ±1 after an MCP image bump is a re-check, 134 is the un-narrowed surface)"
     fi
   fi
 

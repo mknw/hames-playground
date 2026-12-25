@@ -178,7 +178,7 @@ jobs:
       - name: Shell tests (VPS bootstrap)
         working-directory: .
         run: |
-          shellcheck -x scripts/bootstrap-vps.sh scripts/bootstrap-vps.test.sh scripts/check-docker.sh scripts/check-docker.test.sh
+          shellcheck -x scripts/bootstrap-vps.sh scripts/bootstrap-vps.test.sh scripts/check-docker.sh scripts/check-docker.test.sh scripts/check-fetch-redirects.sh
           scripts/bootstrap-vps.test.sh
           scripts/check-docker.test.sh
           python3 scripts/check-vps.test.py
@@ -874,6 +874,12 @@ jobs:
           docker tag hames-app:ci hames-app:local
           scripts/bootstrap-vps.test.sh --clone-image
           scripts/bootstrap-vps.test.sh --clone-image-mutations
+
+      # The gateway's two web servers are built locally (#754): build both and
+      # run the redirect rule inside each, then break it and require a red run.
+      - name: MCP web images · redirect rule
+        working-directory: .
+        run: scripts/check-fetch-redirects.sh --mutations
 
       # A container that builds but does not boot is not a passing gate. This
       # runs the image with NO dependencies attached: /api/health is a liveness

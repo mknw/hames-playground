@@ -30,7 +30,13 @@ registry:
     description: Fetch and retrieve content from the web
     title: Fetch
     type: server
-    image: mcp/fetch@sha256:ef9535a3f07249142f9ca5a6033d7024950afdb6dc05e98292794a23e9f5dfbe
+    # Built from docker/fetch-guard/ (`make mcp-images`): the pinned upstream
+    # server, with redirects held to the requested host (#754). Set
+    # `fetch.redirects: any` in mcp-config.yaml to follow every redirect.
+    image: hames-mcp-fetch:local
+    env:
+      - name: FETCH_REDIRECTS
+        value: "{{fetch.redirects}}"
     tools:
       - name: fetch
 
@@ -38,7 +44,12 @@ registry:
     description: A Model Context Protocol (MCP) server that provides web search capabilities through DuckDuckGo, with additional features for content fetching and parsing.
     title: DuckDuckGo
     type: server
-    image: mcp/duckduckgo@sha256:68eb20db6109f5c312a695fc5ec3386ad15d93ffb765a0b4eb1baf4328dec14f
+    # Built from docker/fetch-guard/ (`make mcp-images`), for `fetch_content`:
+    # the same redirect rule as `fetch`, switched by `web_search.redirects`.
+    image: hames-mcp-web-search:local
+    env:
+      - name: FETCH_REDIRECTS
+        value: "{{web_search.redirects}}"
     allowHosts:
       - html.duckduckgo.com:443
 

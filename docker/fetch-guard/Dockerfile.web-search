@@ -1,0 +1,5 @@
+# The pinned `web_search` MCP server, whose `fetch_content` tool also follows
+# redirects, held to the requested host (#754). Build with `make mcp-images`.
+FROM mcp/duckduckgo@sha256:68eb20db6109f5c312a695fc5ec3386ad15d93ffb765a0b4eb1baf4328dec14f
+COPY redirect_guard.py /app/redirect_guard.py
+ENTRYPOINT ["python", "/app/redirect_guard.py", "duckduckgo_mcp_server.server"]

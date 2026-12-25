@@ -1,0 +1,5 @@
+# The pinned `fetch` MCP server, with redirects held to the requested host (#754).
+# configs/custom-catalog.yaml runs this image; build it with `make mcp-images`.
+FROM mcp/fetch@sha256:ef9535a3f07249142f9ca5a6033d7024950afdb6dc05e98292794a23e9f5dfbe
+COPY redirect_guard.py /app/redirect_guard.py
+ENTRYPOINT ["python", "/app/redirect_guard.py", "mcp_server_fetch"]

@@ -174,7 +174,7 @@ PYS
   fi
   if [[ $args == *" logs "* && $args == *" mcp-gateway "* ]]; then
     echo 'Those servers are enabled: context7,fetch,neo4j-cypher,web_search'
-    echo '7 tools listed'
+    echo "${SHIM_TOOL_COUNT:-7} tools listed"
   fi
   [[ $args != *" printenv "* ]] || echo false
   exit 0
@@ -861,6 +861,12 @@ ENV
   if ((rc == 0)) && grep -q "1c the running Caddy serves the checkout's Caddyfile" <<<"$out"; then
     pass "clones smoke reports a fresh Caddyfile"
   else flunk "clones smoke failed with a fresh Caddyfile (rc=$rc)" "$out"; fi
+  # A gateway restarted without the locally built fetch/web_search images lists
+  # fewer tools; the warning names the likely cause (#754).
+  out=$(SHIM_TOOL_COUNT=3 clone_boot smoke 2>&1); rc=$?
+  if ((rc == 0)) && grep -q '1b 3 tools listed.*build their two images .* and recreate mcp-gateway' <<<"$out"; then
+    pass 'clones smoke names the missing images when the gateway lists too few tools'
+  else flunk "clones smoke did not name the likely cause of a low tool count (rc=$rc)" "$out"; fi
   # The review's BLOCKING, pinned as its reproduction: main runs the smoke
   # under `set -euo pipefail`, and with no running Caddy the stale comparison
   # must not end the run silently at 1c — the 1c WARN prints and the later
@@ -1601,6 +1607,7 @@ compose_caddy_env_unused() {
     ('device-not-canonical', '        fix(volume.get("driver_opts"), "device")\n', '        pass\n'),
     ('validator-image-missing-accepted', "if ! sudo docker image inspect --format '{{.Id}}' \"$image\" >/dev/null 2>&1; then", 'if false; then'),
     ('images-prebuild-skipped', 'if [[ -f $ENV_FILE ]] && [[ $(compose_files) != "$COMPOSE_FILES" ]] &&', 'if false &&'),
+    ('images-guarded-servers-pulled', 'if [[ $img == hames-mcp-*:local ]]; then', 'if false; then'),
 ]
 if not list_only:
     timeout_selftest()  # proves this shard's own timeout handling first
@@ -1775,6 +1782,30 @@ rc=$?
 if ((rc == 2)) && [[ $out == *'--release-image-only requires --only images'* ]]; then
   pass 'clones images: release-only flag is confined to images stage'
 else flunk "clones images: release-only flag escaped images stage (rc=$rc)" "$out"; fi
+# The two guarded web servers (#754) exist in no registry: the stage builds them
+# from the checkout and pulls only the other two, as the catalog names them.
+mkdir -p "$tmproot/upgrade-image/configs"
+cp "$ROOT/configs/custom-catalog.yaml" "$tmproot/upgrade-image/configs/"
+out=$(
+  lib "$tmproot/upgrade-image"
+  RELEASE_IMAGE_ONLY=0
+  SANDBOX_FLAVOURS=0
+  assert_engine_supported() { :; }
+  assert_daemon_isolation() { :; }
+  assert_gateway_pinned() { :; }
+  sudo() { :; }
+  compose_files() { printf '%s' "$CLONE_COMPOSE_FILES"; }
+  banner() { :; }
+  note() { :; }
+  run() { printf 'RUN %s\n' "$*"; }
+  stage_images
+)
+guard=$tmproot/upgrade-image/docker/fetch-guard
+if [[ $out == *"RUN sudo docker build --quiet -t hames-mcp-fetch:local -f $guard/Dockerfile.fetch $guard"* &&
+  $out == *"RUN sudo docker build --quiet -t hames-mcp-web-search:local -f $guard/Dockerfile.web-search $guard"* &&
+  $out != *'docker pull --quiet hames-mcp-'* && $out == *'RUN sudo docker pull --quiet mcp/context7@sha256:'* ]]; then
+  pass 'clones images: the guarded web servers are built here, the others pulled'
+else flunk 'clones images: the guarded web servers are not built' "$out"; fi
 # 2b. Never `producer | grep -q` under pipefail: grep -q exits at its first match,
 # the producer dies of SIGPIPE and the pipeline reads as failed, i.e. a FOUND
 # match is reported as absent. That shipped once here (the sshd -T check
@@ -1890,12 +1921,17 @@ if (
 ); then pass "2 the real compose files' gateway passes the pin gate"; else flunk "2 the real gateway image is not pinned: '$got'"; fi
 
 # The four allow-listed MCP servers each resolve to a digest-pinned catalog
-# image, which the images stage pulls on the host.
+# image, which the images stage pulls on the host; one built on the host (#754)
+# is pinned by the upstream image its Dockerfile starts FROM.
 for srv in context7 fetch neo4j-cypher web_search; do
   img=$(
     lib "$ROOT"
     catalog_image "$srv"
   )
+  if [[ $img == hames-mcp-*:local ]]; then
+    name=${img#hames-mcp-}
+    img=$(awk '$1 == "FROM" { print $2 }' "$ROOT/docker/fetch-guard/Dockerfile.${name%:local}")
+  fi
   if (
     lib "$ROOT"
     image_pinned "$img"

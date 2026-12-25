@@ -1248,6 +1248,31 @@ describe('general-next composition', () => {
     expect(result.response).toBe('synthetic answer')
   })
 
+  // #754: the gateway's web servers run from images built on the host. Without them
+  // and with `EXA_TOOLS=off` no web tool exists, and every turn was refused.
+  // MUTATION: declare `'web'` unconditionally in infoGuard or `addressSources`.
+  it('a gateway with no web tool at all still RUNS a turn', async () => {
+    gateway.names = [...GRAPH, 'get_neo4j_schema', 'read_neo4j_cypher', ...CONTEXT7]
+    const result = await run()
+    expect(composition.egress.addressSources).toEqual(['context7', 'graph'])
+    expect(result.status).not.toBe('error')
+    expect(result.response).toBe('synthetic answer')
+  })
+
+  // The other side of it: one web tool, from either source, keeps the whole
+  // namespace declared. MUTATION: declare `'web'` only when `fetch` exists.
+  it.each(['search', 'fetch', 'fetch_content', 'web_search_exa', 'web_fetch_exa'])(
+    'a catalog whose only web tool is %s keeps web under the guards',
+    async (only) => {
+      gateway.names = [...GRAPH, 'get_neo4j_schema', 'read_neo4j_cypher', only]
+      const patterns = await agent.createPatterns('synthetic-session', deps)
+      const guards = walk(patterns).filter((p) => p.injectionGuard?.namespaces?.includes('neo4j'))
+      expect(guards).toHaveLength(2) // the info route's guard and the enclosing one
+      for (const p of guards) expect(p.injectionGuard!.namespaces).toContain('web')
+      expect(composition.egress.addressSources).toEqual(['web', 'graph'])
+    },
+  )
+
   // Onboarding ("what can you do?"): synthesis carries a guide built from what this
   // composition actually holds, and the host's examples page. MUTATION: hand
   // `capabilityGuide` a fixed `web: ['search']` in general-next.server.ts, or drop

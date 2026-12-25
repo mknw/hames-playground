@@ -605,6 +605,12 @@ cd /opt/hames
 # without it every sandbox run fails, and the failure is at run time, not boot.
 docker build -t kg-sandbox:base rootfs/
 
+# The gateway's two web servers are built on the box, not pulled (#754). Without
+# them `fetch` and `web_search` have no tools. Rebuild after a release changes
+# docker/fetch-guard/.
+docker build -t hames-mcp-fetch:local -f docker/fetch-guard/Dockerfile.fetch docker/fetch-guard
+docker build -t hames-mcp-web-search:local -f docker/fetch-guard/Dockerfile.web-search docker/fetch-guard
+
 # The whole stack: app, Postgres, Neo4j, redis-stack, MCP gateway, doc-convert,
 # and Caddy in front.
 docker compose up -d --build

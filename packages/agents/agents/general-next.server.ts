@@ -266,11 +266,12 @@ async function createPatterns(
     },
     ingressGuard,
   }
-  // The guard refuses a declared namespace that matches no catalog tool, so the
-  // optional server is declared only when the gateway offers it.
+  // The guard refuses a declared namespace that matches no catalog tool, so an
+  // optional server is declared only when the gateway offers it. The web servers
+  // are optional too: their images are built on the host and may be missing (#754).
   const infoGuard = {
     namespaces: [
-      'web',
+      ...(tools.web?.length ? ['web'] : []),
       'neo4j',
       ...(docTools.length ? ['context7'] : []),
       ...(pmTools.length ? ['lennys'] : []),
@@ -410,7 +411,7 @@ async function createPatterns(
     // refuses, on every turn, a source namespace no catalog tool resolves to.
     // Lenny's Data is published third-party content, like library docs.
     addressSources: [
-      'web',
+      ...(tools.web?.length ? ['web'] : []),
       ...(docTools.length ? ['context7'] : []),
       ...(pmTools.length ? ['lennys'] : []),
       'graph',

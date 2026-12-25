@@ -17,6 +17,14 @@
 check-docker:
 	@scripts/check-docker.sh
 
+# The two MCP web servers the gateway runs are built here, not pulled: the pinned
+# upstream image with redirects held to the requested host (#754). Run it before
+# the gateway starts; a missing image leaves `fetch` / `web_search` with no tools.
+.PHONY: mcp-images
+mcp-images:
+	docker build -t hames-mcp-fetch:local -f docker/fetch-guard/Dockerfile.fetch docker/fetch-guard
+	docker build -t hames-mcp-web-search:local -f docker/fetch-guard/Dockerfile.web-search docker/fetch-guard
+
 .PHONY: embed llm-small
 
 # Where the GGUF files are. Relative to the repo root by default; a git worktree

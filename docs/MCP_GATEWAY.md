@@ -164,6 +164,9 @@ mcp-gateway:
 ### Starting the Gateway
 
 ```bash
+# Build the gateway's fetch and web_search servers, which no registry has (#754)
+make mcp-images
+
 # Start all services (including gateway)
 docker compose up -d
 
@@ -176,6 +179,29 @@ docker compose logs -f mcp-gateway
 docker compose run --rm mcp-config
 docker compose up -d --no-deps --force-recreate mcp-gateway
 ```
+
+### Redirects from `fetch` and `fetch_content` (#754)
+
+The egress gate judges the address a fetch tool is given. A server
+that follows a redirect would then contact an address nothing judged, so the two
+servers that take an address run from images built here (`make mcp-images`,
+sources in `docker/fetch-guard/`): the pinned upstream image plus a rule on the
+HTTP client's redirect step.
+
+- A redirect is followed when it keeps the host, or only adds or removes a
+  leading `www.`. The scheme and the port may change, `https` to `http` included.
+- Any other host is refused at every hop. The tool returns an error that says so
+  without naming the target.
+- `fetch` reads `robots.txt` first, so a site whose `robots.txt` redirects to
+  another host is refused too.
+- The setting is per server, `fetch.redirects` and `web_search.redirects` in
+  `configs/mcp-config.yaml`. Unset keeps the rule; `any` follows every redirect.
+- The hosted Exa tools fetch on Exa's side and are not covered.
+
+A missing image leaves that server with no tools. A gateway that was already
+running keeps its old images until it is recreated
+(`docker compose up -d --no-deps --force-recreate mcp-gateway`).
+`scripts/check-fetch-redirects.sh --mutations` runs the rule inside both images.
 
 ### When the gateway is not there (#276)
 

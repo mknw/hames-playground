@@ -7,6 +7,16 @@ and review the full target commit SHA and migration diff first. Keep Engine and
 database image changes separate; use the [Engine gate](docker-engine-upgrade.md)
 for those. Never use `down -v`, reset data volumes or prune retained images.
 
+The gateway's `fetch` and `web_search` servers are built on the host (#754).
+This gate does not recreate the gateway, but the next restart of it, a reboot
+included, reads the checkout's catalog. §3's images stage builds both images.
+After a release that adds or changes `docker/fetch-guard/` or
+`configs/custom-catalog.yaml`, recreate the gateway alone **after §3's postboot
+check passes**, because the check refuses a changed gateway container:
+`docker compose up -d --no-deps --force-recreate mcp-gateway`. Until then it
+keeps its old catalog and its old web servers. Do not restart it between the
+checkout and the images stage.
+
 The §1 `predict` command renders the pinned target's Compose files without
 moving the release checkout, checks protected-service hashes, and records its
 dry-run actions in a private 0600 artifact. `prestop` recomputes the prediction
@@ -246,6 +256,11 @@ bash scripts/bootstrap-vps.sh --hostname app.example.invalid \
   --acme-email ops@example.invalid --ref "$TARGET_SHA" --only boot --no-seed || exit 1
 python3 "$gate_copy" postboot "$baseline" || exit 1
 ```
+
+If the release changed `docker/fetch-guard/` or `configs/custom-catalog.yaml`,
+recreate the gateway now, before the smoke below:
+`docker compose up -d --no-deps --force-recreate mcp-gateway`. The smoke does not
+notice a skipped recreate: the old web servers list the same seven tools.
 
 The release-only images option builds `app` without rebuilding Neo4j or
 `app-dev`; the clone preflight still runs before the build. The gate records

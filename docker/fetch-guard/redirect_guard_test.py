@@ -150,12 +150,15 @@ def main():
     step("the asked host as userinfo is refused", "http://a.test@b.test/page", followed=False)
     step("only one leading www. is ignored", "http://www.www.a.test/page", followed=False)
     step("a host that only starts with w is refused", "http://wa.test/page", followed=False)
+    step("the asked host as a prefix is refused", "http://a.test.b.test/page", followed=False)
+    step("a numeric address is refused", "http://169.254.169.254/page", followed=False)
 
     # An unrecognised value is ignored, and the operator is told on stderr.
     for value, noted in [("Any", True), ("off", True), ("any", False), ("", False), (None, False)]:
         os.environ.pop("FETCH_REDIRECTS", None)
         if value is not None:
             os.environ["FETCH_REDIRECTS"] = value
+        httpx.AsyncClient._build_redirect_request = redirect_guard._build_redirect
         stderr = io.StringIO()
         with contextlib.redirect_stderr(stderr):
             redirect_guard.install()
@@ -164,6 +167,11 @@ def main():
             f"FETCH_REDIRECTS={value!r} {'is' if noted else 'is not'} reported",
             said == noted,
             stderr.getvalue(),
+        )
+        held = httpx.AsyncClient._build_redirect_request is not redirect_guard._build_redirect
+        check(
+            f"FETCH_REDIRECTS={value!r} {'follows' if value == 'any' else 'refuses'}",
+            held == (value != "any"),
         )
     os.environ.pop("FETCH_REDIRECTS", None)
 

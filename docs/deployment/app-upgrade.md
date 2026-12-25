@@ -257,6 +257,11 @@ bash scripts/bootstrap-vps.sh --hostname app.example.invalid \
 python3 "$gate_copy" postboot "$baseline" || exit 1
 ```
 
+If the release changed `docker/fetch-guard/` or `configs/custom-catalog.yaml`,
+recreate the gateway now, before the smoke below:
+`docker compose up -d --no-deps --force-recreate mcp-gateway`. The smoke does not
+notice a skipped recreate: the old web servers list the same seven tools.
+
 The release-only images option builds `app` without rebuilding Neo4j or
 `app-dev`; the clone preflight still runs before the build. The gate records
 every existing service's container ID, `StartedAt`, Compose

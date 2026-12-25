@@ -58,5 +58,6 @@ mutate 'never refuses' 's/if _bare_host(target.url) != _bare_host(request.url):/
 mutate 'first hop only' 's/if _bare_host(target.url)/if not response.history and _bare_host(target.url)/'
 mutate 'only the same scheme is held' 's/!= _bare_host(request.url):/!= _bare_host(request.url) and target.url.scheme == request.url.scheme:/'
 mutate 'www not ignored' 's/return url.raw_host.removeprefix(b"www.")/return url.raw_host/'
-mutate 'switch ignored' 's/!= "any":/!= "never":/'
-mutate 'any value opens' 's/if os.environ.get("FETCH_REDIRECTS", "").strip() != "any":/if not os.environ.get("FETCH_REDIRECTS", "").strip():/'
+mutate 'switch ignored' 's/^    if value != "any":/    if value != "never":/'
+mutate 'any value opens' 's/^    if value != "any":/    if not value:/'
+mutate 'ignored value stays quiet' 's/^    if value and value != "any":/    if False:/'

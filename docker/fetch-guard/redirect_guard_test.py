@@ -7,6 +7,8 @@ it; the argument is the server module the image runs.
 """
 
 import asyncio
+import contextlib
+import io
 import os
 import sys
 import threading
@@ -148,6 +150,22 @@ def main():
     step("the asked host as userinfo is refused", "http://a.test@b.test/page", followed=False)
     step("only one leading www. is ignored", "http://www.www.a.test/page", followed=False)
     step("a host that only starts with w is refused", "http://wa.test/page", followed=False)
+
+    # An unrecognised value is ignored, and the operator is told on stderr.
+    for value, noted in [("Any", True), ("off", True), ("any", False), ("", False), (None, False)]:
+        os.environ.pop("FETCH_REDIRECTS", None)
+        if value is not None:
+            os.environ["FETCH_REDIRECTS"] = value
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            redirect_guard.install()
+        said = "is ignored" in stderr.getvalue() and "restricted" in stderr.getvalue()
+        check(
+            f"FETCH_REDIRECTS={value!r} {'is' if noted else 'is not'} reported",
+            said == noted,
+            stderr.getvalue(),
+        )
+    os.environ.pop("FETCH_REDIRECTS", None)
 
     httpd.shutdown()
     if FAILURES:

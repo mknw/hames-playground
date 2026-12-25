@@ -8,7 +8,8 @@ server module named by its first argument.
 A redirect is followed when it keeps the host, or only adds or removes a leading
 ``www.``; the scheme and port may change. Any other host is refused, at every
 hop, without naming it. ``FETCH_REDIRECTS=any`` follows every redirect again;
-unset, or any other value, keeps the refusal.
+unset, or any other value, keeps the refusal (a value that is neither empty nor
+``any`` is reported on stderr).
 
 It is the entrypoint rather than a start-up hook so that it fails closed: an
 httpx without the method patched here stops the server instead of serving
@@ -40,7 +41,14 @@ def _build_same_host_redirect(client, request, response):
 
 
 def install():
-    if os.environ.get("FETCH_REDIRECTS", "").strip() != "any":
+    value = os.environ.get("FETCH_REDIRECTS", "").strip()
+    if value and value != "any":
+        # stderr, never stdout: stdout is the MCP channel.
+        print(
+            f"FETCH_REDIRECTS={value!r} is ignored: only 'any' counts, redirects stay restricted",
+            file=sys.stderr,
+        )
+    if value != "any":
         httpx.AsyncClient._build_redirect_request = _build_same_host_redirect
 
 

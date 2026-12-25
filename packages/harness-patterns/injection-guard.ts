@@ -1158,6 +1158,9 @@ export function sanitizeTextInSteps(text: string): Generator<void, TextSanitizeR
 
 /** @internal Document search window; exported for boundary regression tests. */
 export const GUARD_SEARCH_CHARS = 8_192
+// Corpus edits must recheck this consumed-prefix bound (including a terminal
+// run's minimum) and the two-character lookbehind below. The longest finite
+// match is currently 2,205 characters; the boundary parity tests pin it.
 const GUARD_LOOKAHEAD_CHARS = 4_096
 // Refuse pathological report/span sizes, never return a partially checked copy.
 const GUARD_MAX_MATCHES_PER_RULE = 8_192
@@ -1167,7 +1170,7 @@ function* documentMatches(text: string, rule: InjectionRule): Generator<void, Ur
   // Clone: another turn may use the corpus's RegExp while this one yields.
   const re = new RegExp(rule.re.source, rule.re.flags)
   const tail = rule.re.source.match(/(\[(?:\\.|[^\]\\])+\])(?:\+|\{\d+,\})$/)
-  const extend = tail ? new RegExp(`${tail[1]}*`, 'y') : undefined
+  const extend = tail ? new RegExp(`${tail[1]}*`, rule.re.flags.replace('g', 'y')) : undefined
   const found: UrlSpanRange[] = []
   let cursor = 0
   while (cursor < text.length) {

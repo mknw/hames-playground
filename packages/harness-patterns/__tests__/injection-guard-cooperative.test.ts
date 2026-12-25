@@ -63,6 +63,10 @@ describe('document guard search windows', () => {
   })
 
   it('fails closed on a span or a report above its safety limit', () => {
+    expect(stepped('\u200b'.repeat(8_192)).text).toBe('')
+    const prefix = 'https://e.x/?'
+    const atLimit = prefix + 'A'.repeat(65_536 - prefix.length)
+    expect(stepped(atLimit).text).toBe('`' + atLimit + '`')
     expect(() => stepped(`https://e.x/?${'A'.repeat(65_537)}`)).toThrow('span limit')
     expect(() => stepped('\u200b'.repeat(8_193))).toThrow('match limit')
   })

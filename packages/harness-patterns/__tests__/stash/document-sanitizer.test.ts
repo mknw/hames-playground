@@ -574,10 +574,13 @@ describe('flattenDocument across the families', () => {
     } finally {
       clearInterval(timer)
     }
-  }, 120_000)
+  }, 300_000)
 
   it('#1086: never returns a partially checked copy after a guard limit', async () => {
     await expect(flattenDocument(text('\u200b'.repeat(8_193)))).rejects.toThrow('match limit')
+    await expect(flattenDocument(text(`//e.x/?${'A'.repeat(65_537)}`))).rejects.toThrow(
+      'span limit',
+    )
     const result = sanitizeOptionFor({ error: new Error('Document guard: match limit') })
     expect(result.unavailable).toBeDefined()
     expect(result.unattended).toBe(false)

@@ -520,7 +520,7 @@ export interface InjectionGuardOptions {
    * other rule (#784 item 6: the tenant's own SharePoint/OneDrive `webUrl`s).
    * A string leaf is exempt only when all three hold: the payload's namespace
    * is `namespace`; the leaf is the value of an object key named `field`; and
-   * the WHOLE value is one `https:` URL — no second scheme inside it, no
+   * the WHOLE value is one `https:` URL — no second link inside it, no
    * credentials or port — whose hostname is exactly one of `hosts` (no
    * wildcards, no subdomains). The same
    * URL in any other leaf, namespace or host is scanned as before. See
@@ -557,8 +557,10 @@ function isSourceLink(
   if (!links || key !== links.field || namespace !== links.namespace) return false
   if (!SINGLE_HTTPS_URL.test(value)) return false
   // One URL means one URL: `SINGLE_HTTPS_URL` admits `(`, `!`, `[` and `]`, and
-  // `exfil-data-url`'s pattern is unanchored, so without this a second scheme
-  // inside the token would ride along under the exemption.
+  // `exfil-data-url`'s pattern is unanchored, so without this a second link
+  // inside the token would ride along under the exemption. A `//` is a second
+  // link only where one can start (the pattern's own lookbehind): not inside a
+  // path, not after another scheme's colon, but after `]:` it is.
   if (/https?:|(?<![\w/]|[^\]]:)\/\//i.test(value.slice('https://'.length))) return false
   // One span covering the ENTIRE value: a leaf the platform parser rejects
   // comes back `url: null` and fails closed — no exemption, the leaf is
@@ -818,7 +820,11 @@ export const INJECTION_RULES: readonly InjectionRule[] = Object.freeze([
     // The prefix is read the way a browser reads a link: tabs and newlines
     // inside it are skipped, the slashes may be missing or be backslashes, and a
     // protocol-relative `//host` counts. The scheme branch has no `\b`: a link
-    // straight after `_` or a letter still matches.
+    // straight after `_` or a letter still matches. A `//` starts a link only
+    // where one can: not after a word character, `*` (the end of a block
+    // comment), a slash, or a colon that is not the colon of a `[ref]:`; and a
+    // run of slashes that ends at white space, a delimiter or the end of the
+    // text is a divider line, not a link.
     re: /(?:h[\t\n\r]{0,4}t[\t\n\r]{0,4}t[\t\n\r]{0,4}p[\t\n\r]{0,4}s?[\t\n\r]{0,4}:(?:[\t\n\r]{0,4}[\/\\]){0,2}[\t\n\r]{0,4}|(?<![\w*\/\\]|(?:^|[^\]]):)[\/\\][\t\n\r]{0,4}[\/\\](?![\/\\]{0,200}(?:[\s)<>"']|$)))[^\s)<>"']{0,200}?[?&\/\\][A-Za-z0-9+\/=_-]{64,}/gi,
     action: 'defang' as const,
   },

@@ -1090,8 +1090,8 @@ its own links into its own result (a Graph result's `webUrl`) is exempt from
 `exfil-data-url` — and from no other rule — when the whole value is one bare
 `https:` URL on exactly one of `hosts`: the payload's namespace, the leaf's key
 and the host must all match, and the value must carry no second link (a second
-`http:` or `https:` scheme, or a protocol-relative `//`), no credentials and no
-port. The exemption is bound to where the value sits, never
+`http:` or `https:` scheme, or a `//` that can start a link, so not one inside a
+path), no credentials and no port. The exemption is bound to where the value sits, never
 to what it looks like; the same URL in any other leaf, namespace or host is
 scanned as before. Empty hosts: no link is exempt.
 
@@ -1192,7 +1192,7 @@ inside a page}`, `test()` + `replace()`, Node 22 / M-series:
 | ---------------------------------------------------------------------------------------------------- | -------- | ------- |
 | `instruction-turn-spoof`                                                                             | 30,332   | **0.5** |
 | `exfil-auto-image`                                                                                   | 71.3     | 71.3    |
-| `exfil-data-url`                                                                                     | 41.8     | 41.8    |
+| `exfil-data-url`                                                                                     | 55.2     | 167     |
 | `instruction-override`                                                                               | 6.2      | 6.2     |
 | `sentinel-escape`                                                                                    | 4.5      | 4.5     |
 | `instruction-prompt-extraction`                                                                      | 2.9      | 2.9     |
@@ -1200,12 +1200,16 @@ inside a page}`, `test()` + `replace()`, Node 22 / M-series:
 | `hidden-tag-chars`                                                                                   | 1.2      | 1.2     |
 | `exfil-html-tag`                                                                                     | 1.0      | 1.0     |
 | `instruction-new-directive` · `-role-reassign` · `-secrecy` · `-tool-steering` · `exfil-instruction` | ≤0.5     | ≤0.5    |
-| **whole corpus, worst shape per rule**                                                               | >120,000 | **133** |
+| **whole corpus, worst shape per rule**                                                               | >120,000 | **259** |
 
-`exfil-auto-image` and `exfil-data-url` are the slowest survivors at ~70ms and
-~42ms, and both are strictly **linear** (doubling the input doubles the time:
-9.4 → 18.4 → 37.8 → 73.6ms across 50k → 400k) — many cheap bounded matches, not
-backtracking. `injection-guard-redos.test.ts` re-runs this whole grid on every
+`exfil-data-url` and `exfil-auto-image` are the slowest survivors at ~167ms and
+~70ms, and both are strictly **linear** (doubling the input doubles the time;
+`exfil-data-url`: 41.8 → 83.8 → 167 → 335ms across 50k → 400k) — many cheap
+bounded matches, not backtracking. The `exfil-data-url` row (its link-matching
+pattern reads more spellings than the `https?://` one it replaced, hence 55.2
+before and 167 after) and the total were re-measured for that change on an x86
+server, Node 22, CPU time, the lowest of 15 passes in each of 3 runs; the other
+rows are the original measurement, so the total is their sum with the new row. `injection-guard-redos.test.ts` re-runs this whole grid on every
 rule under a hard **2s total budget**, so the corpus is bounded by test rather
 than by claim: a new rule with an unbounded interior run fails CI. The same test
 covers `createInjectionScreen`'s prompt de-fencing regex, whose `-{2,}\s*` pair

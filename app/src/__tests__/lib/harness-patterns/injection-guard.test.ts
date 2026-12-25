@@ -280,6 +280,29 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     expect(data).toBe(text)
   })
 
+  // A match can start before the real link (a bare `https:`, a `//` in the cell
+  // before it). A code span ends with its paragraph or table cell, so one pair of
+  // backticks around the whole match leaves the link live. MUTATION: wrap the
+  // match in one pair (`WHOLE_MATCH` for every rule): red.
+  it.each([
+    ['a link in the next paragraph', 'https:\n\n', `[x](${link('https://')}`, ')'],
+    ['a bare link in the next paragraph', 'Source https:\n\n', link('https://'), ''],
+    ['a link in the next table cell', '|a|b|\n|-|-|\n|//a|', `[x](${link('https://')}`, ')|'],
+    ['a link in the next table row', '|a|\n|-|\n|https:\n|', `[x](${link('https://')}`, ')|'],
+  ])(
+    'a match that starts before the link wraps the link too: %s',
+    (_label, before, piece, after) => {
+      const { data } = sanitizeUntrusted(before + piece + after, ctx)
+      expect(data).toContain(`\`${piece}\`${after}`)
+    },
+  )
+
+  it('an image after a match that starts in the paragraph before it does not load', () => {
+    // The image rule wraps it first; those backticks become quotes here.
+    const { data } = sanitizeUntrusted(`https:\n\n![x](${link('https://')})`, ctx)
+    expect(data).toContain(`\`https:\`\n\n\`'![x](${link('https://')}\``)
+  })
+
   // `//` starts a link only where a link can start: never inside a path, after
   // another scheme's colon, or across the line break that ends a block comment.
   it.each([

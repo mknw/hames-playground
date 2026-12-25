@@ -864,7 +864,7 @@ ENV
   # A gateway restarted without the locally built fetch/web_search images lists
   # fewer tools; the warning names the likely cause (#754).
   out=$(SHIM_TOOL_COUNT=3 clone_boot smoke 2>&1); rc=$?
-  if ((rc == 0)) && grep -q '1b 3 tools listed.*make mcp-images and recreate mcp-gateway' <<<"$out"; then
+  if ((rc == 0)) && grep -q '1b 3 tools listed.*build their two images .* and recreate mcp-gateway' <<<"$out"; then
     pass 'clones smoke names the missing images when the gateway lists too few tools'
   else flunk "clones smoke did not name the likely cause of a low tool count (rc=$rc)" "$out"; fi
   # The review's BLOCKING, pinned as its reproduction: main runs the smoke

@@ -520,7 +520,7 @@ export interface InjectionGuardOptions {
    * other rule (#784 item 6: the tenant's own SharePoint/OneDrive `webUrl`s).
    * A string leaf is exempt only when all three hold: the payload's namespace
    * is `namespace`; the leaf is the value of an object key named `field`; and
-   * the WHOLE value is one `https:` URL — no second scheme inside it, no
+   * the WHOLE value is one `https:` URL — no second link inside it, no
    * credentials or port — whose hostname is exactly one of `hosts` (no
    * wildcards, no subdomains). The same
    * URL in any other leaf, namespace or host is scanned as before. See
@@ -557,9 +557,11 @@ function isSourceLink(
   if (!links || key !== links.field || namespace !== links.namespace) return false
   if (!SINGLE_HTTPS_URL.test(value)) return false
   // One URL means one URL: `SINGLE_HTTPS_URL` admits `(`, `!`, `[` and `]`, and
-  // `exfil-data-url`'s pattern is unanchored, so without this a second scheme
-  // inside the token would ride along under the exemption.
-  if (/https?:\/\//i.test(value.slice('https://'.length))) return false
+  // `exfil-data-url`'s pattern is unanchored, so without this a second link
+  // inside the token would ride along under the exemption. A `//` is a second
+  // link only where one can start (the pattern's own lookbehind): not inside a
+  // path, not after another scheme's colon, but after `]:` it is.
+  if (/https?:|(?<![\w/]|[^\]]:)\/\//i.test(value.slice('https://'.length))) return false
   // One span covering the ENTIRE value: a leaf the platform parser rejects
   // comes back `url: null` and fails closed — no exemption, the leaf is
   // scanned with the full corpus as before.
@@ -815,7 +817,15 @@ export const INJECTION_RULES: readonly InjectionRule[] = Object.freeze([
     // `i`: a URL scheme is case-insensitive (RFC 3986 §3.1), so the scheme is
     // normalised before matching, as in the other URL rules. The blob class
     // already names both cases, so the flag changes nothing else.
-    re: /https?:\/\/[^\s)<>"']{0,200}?[?&/][A-Za-z0-9+/=_-]{64,}/gi,
+    // The prefix is read the way a browser reads a link: tabs and newlines
+    // inside it are skipped, the slashes may be missing or be backslashes, and a
+    // protocol-relative `//host` counts. The scheme branch has no `\b`: a link
+    // straight after `_` or a letter still matches. A `//` starts a link only
+    // where one can: not after a word character, `*` (the end of a block
+    // comment), a slash, or a colon that is not the colon of a `[ref]:`; and a
+    // run of slashes that ends at white space, a delimiter or the end of the
+    // text is a divider line, not a link.
+    re: /(?:h[\t\n\r]{0,4}t[\t\n\r]{0,4}t[\t\n\r]{0,4}p[\t\n\r]{0,4}s?[\t\n\r]{0,4}:(?:[\t\n\r]{0,4}[\/\\]){0,2}[\t\n\r]{0,4}|(?<![\w*\/\\]|(?:^|[^\]]):)[\/\\][\t\n\r]{0,4}[\/\\](?![\/\\]{0,200}(?:[\s)<>"']|$)))[^\s)<>"']{0,200}?[?&\/\\][A-Za-z0-9+\/=_-]{64,}/gi,
     action: 'defang' as const,
   },
 ])
@@ -1089,6 +1099,13 @@ export interface TextSanitizeResult {
  *  (`docs/plan/url-interpretation-seam.md`, slice 5). */
 const SEAM_URL_RULE = 'exfil-data-url'
 
+/** What gets its own pair of backticks. An `exfil-data-url` match can hold a
+ *  tab, a line break or a `|`, and a code span ends with its paragraph or table
+ *  cell: one pair around the whole match would leave a link in the next one
+ *  live. */
+const LINK_PIECE = /[^\t\n\r|]+/g
+const WHOLE_MATCH = /[^]+/g
+
 /**
  * Apply the rule corpus to one string. Returns the SAME string reference when
  * no rule matched, so callers can cheaply detect "nothing happened".
@@ -1133,6 +1150,7 @@ export function sanitizeText(
     rule.re.lastIndex = 0
 
     const edits: TextEdit[] = []
+    const piece = rule.id === SEAM_URL_RULE ? LINK_PIECE : WHOLE_MATCH
     // Rewrite one match found at `at` in the current text: record its finding
     // and its edit, and return what replaces it.
     const rewrite = (match: string, at: number, offset: number): string => {
@@ -1144,16 +1162,17 @@ export function sanitizeText(
               ? '['
               : ']'
             : rule.action === 'defang'
-              ? '`' + match.replace(/`/g, "'") + '`'
+              ? match.replace(/`/g, "'").replace(piece, '`$&`')
               : marker(rule.id, n)
 
-      // A defang is two insertions around a same-length interior (a backtick
+      // A defang is two insertions around each same-length piece (a backtick
       // becomes a quote), so a span inside it keeps its exact characters.
       if (rule.action === 'defang') {
-        edits.push(
-          { start: at, end: at, length: 1 },
-          { start: at + match.length, end: at + match.length, length: 1 },
-        )
+        for (const m of match.matchAll(piece)) {
+          const start = at + m.index
+          const end = start + m[0].length
+          edits.push({ start, end: start, length: 1 }, { start: end, end, length: 1 })
+        }
       } else {
         edits.push({ start: at, end: at + match.length, length: replacement.length })
       }

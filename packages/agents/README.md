@@ -338,9 +338,9 @@ order under **Composition**; each name is a pattern documented in the
 which neutralizes instructions hidden in untrusted content (a web page, an
 email) before a model reads it.
 
-| Agent          | Composition                                                     | Tools                                                         | Injection guard                                                                                                                            |
-| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `general-next` | decisionLoop(office, info, retriever, think) → compactExecution | Microsoft 365, office sandbox, Neo4j/web/context7, Data Stash | per-route guards with their own fence and screen, and quoted tool bodies that keep their ingress fence; private web input pseudonymisation |
+| Agent          | Composition                                                     | Tools                                                         | Injection guard                                                                                                                                        |
+| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `general-next` | decisionLoop(office, info, retriever, think) → compactExecution | Microsoft 365, office sandbox, Neo4j/web/context7, Data Stash | per-route guards with their own fence; quoted tool bodies keep their ingress fence. The model screen and web input pseudonymisation are off by default |
 
 In the `general-next` row, `context7` is the MCP server that answers questions
 about software libraries; _Data Stash_ is the uploaded-document store behind

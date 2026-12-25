@@ -2108,7 +2108,7 @@ stage_smoke() {
   else
     ok "1b gateway servers: ${enabled% }"
     if [[ $count == "$PREVIEW_TOOL_COUNT" ]]; then ok "1b $count tools listed"; else
-      warn "1b ${count:-?} tools listed (expected $PREVIEW_TOOL_COUNT; ±1 after an MCP image bump is a re-check, 134 is the un-narrowed surface)"
+      warn "1b ${count:-?} tools listed (expected $PREVIEW_TOOL_COUNT; fetch/web_search missing? run make mcp-images and recreate mcp-gateway; ±1 after an MCP image bump is a re-check, 134 is the un-narrowed surface)"
     fi
   fi
 

@@ -178,7 +178,7 @@ jobs:
       - name: Shell tests (VPS bootstrap)
         working-directory: .
         run: |
-          shellcheck -x scripts/bootstrap-vps.sh scripts/bootstrap-vps.test.sh scripts/check-docker.sh scripts/check-docker.test.sh
+          shellcheck -x scripts/bootstrap-vps.sh scripts/bootstrap-vps.test.sh scripts/check-docker.sh scripts/check-docker.test.sh scripts/check-fetch-redirects.sh
           scripts/bootstrap-vps.test.sh
           scripts/check-docker.test.sh
           python3 scripts/check-vps.test.py

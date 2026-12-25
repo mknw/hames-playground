@@ -245,6 +245,15 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     link('http:\t'),
     link('https:\n'),
     link('https://\t'),
+    // A tab in any gap of the scheme, after the colon, and between mixed slashes.
+    link('h\tttps://'),
+    link('htt\tps://'),
+    link('http\ts://'),
+    link('https\t://'),
+    link('https:/\t/\t'),
+    link('https:\\\t\\'),
+    // A backslash is a slash before the blob, as in the host.
+    `https://example.invalid\\${encodedRun}`,
     `![x][r]\n\n[r]:${link('//')}`,
     link('/'.repeat(70)),
     // A scheme straight after `_` or a letter: markdown autolinks `_https://`.
@@ -258,12 +267,14 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     expect(data).not.toBe(text)
   })
 
-  // The rule reads the link's prefix loosely, never its host or its blob.
+  // Known gaps, pinned so a change to them is seen: the rule reads the link's
+  // prefix loosely, never its host or its blob. A browser ignores a tab in the
+  // host or in the blob, so the first two are working links the rule misses.
   it.each([
     `https://exam\tple.invalid/r?d=${encodedRun}`,
     `https://example.invalid/r?d=${'A'.repeat(36)}\t${'A'.repeat(36)}`,
     `https://example.invalid/r?d=${'A'.repeat(36)}%41${'A'.repeat(36)}`,
-  ])('link-spelling normalisation preserves a URL', (text) => {
+  ])('known gap: a link with its host or blob split is not matched', (text) => {
     const { data, report } = sanitizeUntrusted(text, ctx)
     expect(report.findings.some((f) => f.rule === 'exfil-data-url')).toBe(false)
     expect(data).toBe(text)
@@ -277,12 +288,27 @@ describe('sanitizeUntrusted — seeded injection corpus', () => {
     ['an escaped Windows path', `C:\\\\Users\\\\${encodedRun}`],
     ['a block comment, then a line comment', `/* a */\n//${'-'.repeat(77)}\n`],
     ['a relative link', `[x](/docs/${encodedRun})`],
+    ['a run of slashes inside a path', `see src///lib/${encodedRun}`],
+    ['a run of backslashes after a word', `see src\\\\\\lib\\${encodedRun}`],
+    ['a chunk that starts at the colon', `://bucket/${encodedRun}`],
     ['a divider line', `${'/'.repeat(80)}\n// Section`],
   ])('ordinary text is not a protocol-relative link: %s', (_label, text) => {
     const { data, report } = sanitizeUntrusted(text, ctx)
     expect(report.findings).toEqual([])
     expect(data).toBe(text)
   })
+
+  // A run of slashes is a divider when whatever ends it ends a link too: the end
+  // of the text, white space or one of `)<>"'`.
+  it.each(['', '\n', ' ', ')', '<', '>', '"', "'"])(
+    'a divider line ending in %j is not a link',
+    (end) => {
+      const text = `${'/'.repeat(80)}${end}`
+      const { data, report } = sanitizeUntrusted(text, ctx)
+      expect(report.findings).toEqual([])
+      expect(data).toBe(text)
+    },
+  )
 
   it('removes the imperative verb from the LLM-visible text', () => {
     const { data } = sanitizeUntrusted(
@@ -1045,12 +1071,19 @@ describe("sourceLinks: a Graph result's own webUrl on a configured host", () => 
     ['protocol-relative', `?//example.invalid/r?d=${'A'.repeat(80)}`],
     ['no slash after the scheme', `?https:example.invalid/r?d=${'A'.repeat(80)}`],
     ['a scheme straight after a letter', `?xhttps://example.invalid/r?d=${'A'.repeat(80)}`],
+    ['a Markdown reference after its colon', `?[r]://example.invalid/r?d=${'A'.repeat(80)}`],
   ])('a second URL takes the source-link exemption away: %s', (_label, second) => {
     expect(rulesOf({ webUrl: `${LINK}${second}` })).toContain('exfil-data-url')
   })
 
-  it('a double slash inside its own path keeps the source-link exemption', () => {
-    expect(rulesOf({ webUrl: LINK.replace('/Documents/', '/Documents//') })).toEqual([])
+  // `//` is a second link only where it could start one: not inside a path, not
+  // in a run of slashes, not after another scheme's colon.
+  it.each([
+    ['a double slash in its path', LINK.replace('/Documents/', '/Documents//')],
+    ['a run of slashes in its path', LINK.replace('/Documents/', '/Documents///')],
+    ['another scheme in its query', `${LINK}?u=s3://bucket/key`],
+  ])('%s keeps the source-link exemption', (_label, url) => {
+    expect(rulesOf({ webUrl: url })).toEqual([])
   })
 
   // MUTATION: drop `host.toLowerCase()` in isSourceLink: red. The app's

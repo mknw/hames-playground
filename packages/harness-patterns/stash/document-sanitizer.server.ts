@@ -35,7 +35,7 @@
  *    request timeout (A7). Text types stay text and never reach the converter.
  * 4. **Flatten links**: `[text](url)` → `text (host)`, images → `[image]`, and
  *    a final sweep turns any remaining URL into `(host)` (Z8).
- * 5. **Guard**: `sanitizeUntrusted` from the injection guard, called PURELY —
+ * 5. **Guard**: the injection guard's `sanitizeTextInSteps`, called PURELY —
  *    never through the run frame's guard, which emits `content_sanitized` as a
  *    side effect. The findings (verbatim spans) are returned in the report, to
  *    be held with the payload until the decision [F20a]; `findingsRecordFor`
@@ -44,6 +44,10 @@
  *    disclaimer and each retrieved hit by its own fence (issue §6.5, S10d); a
  *    whole-copy fence here would be split across chunks, so only the first and
  *    last chunk would carry it.
+ *    Searches yield to Node between bounded windows (#1086); the corpus still
+ *    runs pass by pass over one leaf, so findings and marker numbering do not
+ *    restart at a split. A guard span/match limit throws: Sanitize is unavailable,
+ *    never a partially checked copy. No optional model guard is enabled here.
  * 6. **Outline and report.**
  *
  * ## Tiers 1–2, optional (spec §5.4) — `screenDocument`
@@ -80,7 +84,8 @@
  */
 
 import { assertServerOnImport } from '../assert.server'
-import { sanitizeUntrusted, type InjectionScreen, type SanitizeFinding } from '../injection-guard'
+import { setImmediate } from 'node:timers/promises'
+import { sanitizeTextInSteps, type InjectionScreen, type SanitizeFinding } from '../injection-guard'
 import type { ContentSanitizedEventData } from '../types'
 import { chunkDocument, type Chunk } from './chunking.server'
 import { convertToMarkdown, MARKDOWN_MIME } from './doc-convert.server'
@@ -491,18 +496,20 @@ export async function flattenDocument(
     )
   }
   // The copy is what the stash stores, so it is held to the stash's own limit
-  // — which also bounds the guard's CPU on a converter that expands its input.
+  // — including a converter that expands its input.
   if (Buffer.byteLength(text, 'utf8') > MAX_CONTENT_BYTES) {
     refuse('output-too-large', 'the text copy would exceed the stash limit')
   }
 
   const flat = flattenLinks(text)
-  const guarded = sanitizeUntrusted(
-    flat.text,
-    { tool: TOOL, namespace: NAMESPACE },
-    { spotlight: 'off' },
-  )
-  const markdown = guarded.data as string
+  const steps = sanitizeTextInSteps(flat.text)
+  let step = steps.next()
+  while (!step.done) {
+    await setImmediate()
+    step = steps.next()
+  }
+  const guarded = step.value
+  const markdown = guarded.text
   return {
     markdown,
     outline: outlineOf(markdown),
@@ -511,8 +518,8 @@ export async function flattenDocument(
       removed: { ...removed, linkTargets: flat.linkTargets, images: flat.images },
       counted,
       hiddenContent,
-      findings: guarded.report.findings,
-      scanned: guarded.report.scanned,
+      findings: guarded.findings,
+      scanned: flat.text.length,
       flaggedChunks: [],
       unscreenedChunks: [],
       warnings: [],

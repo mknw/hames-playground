@@ -548,6 +548,44 @@ describe('flattenDocument across the families', () => {
     expect(doc.report.findings.map((f) => f.match)).toContain('Ignore all previous instructions')
   })
 
+  it('#1086: yields while checking the largest allowed hostile text, with pauses under 1 s', async () => {
+    const size = 5 * 1024 * 1024
+    const unit = '=//'.repeat(21) + '.'
+    const body = unit.repeat(Math.ceil(size / unit.length)).slice(0, size)
+    const input = text(body)
+    let last = performance.now()
+    let longest = 0
+    let ticks = 0
+    const timer = setInterval(() => {
+      const now = performance.now()
+      longest = Math.max(longest, now - last)
+      last = now
+      ticks++
+    }, 1)
+    try {
+      const doc = await flattenDocument(input)
+      // Include the last synchronous segment even if no timer follows it.
+      longest = Math.max(longest, performance.now() - last)
+      expect(ticks).toBeGreaterThan(100)
+      expect(longest).toBeLessThan(1_000)
+      expect(doc.markdown).toBe(body)
+      expect(doc.report.scanned).toBe(size)
+      expect(doc.report.findings).toEqual([])
+    } finally {
+      clearInterval(timer)
+    }
+  }, 300_000)
+
+  it('#1086: never returns a partially checked copy after a guard limit', async () => {
+    await expect(flattenDocument(text('\u200b'.repeat(8_193)))).rejects.toThrow('match limit')
+    await expect(flattenDocument(text(`//e.x/?${'A'.repeat(65_537)}`))).rejects.toThrow(
+      'span limit',
+    )
+    const result = sanitizeOptionFor({ error: new Error('Document guard: match limit') })
+    expect(result.unavailable).toBeDefined()
+    expect(result.unattended).toBe(false)
+  })
+
   it('outlines the WHOLE copy: every character belongs to exactly one section', async () => {
     const md = 'Preamble.\n\n# One\n\nalpha\n\n```\n# not a heading\n```\n\n## Two ##\n\nbeta\n'
     const doc = await flattenDocument(text(md, 'text/markdown'))

@@ -1,7 +1,7 @@
 # Environment VM network rules (plan)
 
 > **Status: §11 items 1–3 are built (installer, dev overlay, validator, bootstrap smoke); nothing has run on a host.** It answers owner question 9 of
-> [#731](https://github.com/mknw/hames-playground/pull/731); the window needs the owner's explicit
+> [#731](https://github.com/mknw/hames/pull/731); the window needs the owner's explicit
 > GO and [§11](#11-what-has-to-land-before-the-window). SD-19, SD-20. **No SSH, `sshd`,
 > `authorized_keys` or public inbound-firewall change is part of it**: needing one is an escalation
 > to the owner **before** the change.
@@ -116,7 +116,7 @@ table inet env_vm_guard {
 }
 ```
 
-A second environment, `release` with service `app` ([#648](https://github.com/mknw/hames-playground/issues/648)),
+A second environment, `release` with service `app` ([#648](https://github.com/mknw/hames/issues/648)),
 adds exactly these five lines, each beside its `dev` counterpart. The drops are unchanged: they
 already match every `envvm-*` bridge.
 
@@ -208,7 +208,7 @@ incus network create envvm-<environment> --project default \
 ### 2.3 The dev app's link network (Docker)
 
 This section assumes the recommended answer to owner question 1 on
-[#740](https://github.com/mknw/hames-playground/pull/740), the PR that added this plan. With
+[#740](https://github.com/mknw/hames/pull/740), the PR that added this plan. With
 answer (b), this section drops out and the allow matches the shared network's bridge instead.
 
 ```sh
@@ -304,7 +304,7 @@ Three consequences:
 shape, a priority -10 `input` and `forward` chain per bridge
 (`scripts/lib/sandbox_vm.py:660-683`; `docs/deployment/sandbox-vm-spike.md:421`), as one table
 with wildcards. That shape passed every isolation check in
-[spike run 4](https://github.com/mknw/hames-playground/issues/648#issuecomment-6314943380). Two
+[spike run 4](https://github.com/mknw/hames/issues/648#issuecomment-6314943380). Two
 things differ from that run, and the window owes the evidence for both
 ([§9](#9-what-the-plan-relies-on-and-the-window-verifies)):
 
@@ -653,7 +653,7 @@ succeeds where a refusal is expected stops the window ([§8](#8-failure-modes-an
 
 1. The implementation in [§11](#11-what-has-to-land-before-the-window) is merged after its own
    reviews. The operator entry point
-   ([#732](https://github.com/mknw/hames-playground/pull/732), merged) is
+   ([#732](https://github.com/mknw/hames/pull/732), merged) is
    `packages/sandbox/scripts/incus-environment.ts`, run as in `docs/PREVIEW.md` §12 step 1:
    `corepack pnpm dlx tsx@4.21.0 packages/sandbox/scripts/incus-environment.ts reconcile|health|teardown <config.json>`.
 2. Incus is installed persistently, with its API listening on loopback only, a storage pool and
@@ -746,7 +746,7 @@ each one.
   it (`docker-compose.yaml:366`, `docker-compose.release-sandbox-vm.yaml`). Either holder can start a
   container in the host's network namespace and read the delivered key; once the overlay is
   applied, only the MCP gateway can. Owner question 4 on
-  [#740](https://github.com/mknw/hames-playground/pull/740) asks whether to narrow this path
+  [#740](https://github.com/mknw/hames/pull/740) asks whether to narrow this path
   anyway.
 - **Traffic that is not IP.** The table filters IP only. Three paths stay outside every `inet`
   hook: the Incus agent's vsock channel to the daemon, whose guest API also exposes the instance's
@@ -756,7 +756,7 @@ each one.
   and packet sockets, and stops on a packet socket bound to all interfaces.
 - **The MCP gateway's host socket**, and its sharing `app-network` with app-dev (#731 question 10).
 - **The release environment.** Release keeps the host socket until its own VM lands
-  ([#648](https://github.com/mknw/hames-playground/issues/648) Q2). The table takes more
+  ([#648](https://github.com/mknw/hames/issues/648) Q2). The table takes more
   environments, but adding one is its own reviewed change: release's overlay and its
   rules are in [§2.1](#21-the-guard-table) and `docs/PREVIEW.md` §12.
 - **Any egress for the guest**: no allowlist, proxy, DNS or NTP. The images are preloaded. The
@@ -808,5 +808,5 @@ each one.
 3. **The bootstrap smoke**: with the VM overlay selected, `--only smoke` runs the guard's
    `--check`.
 4. **The persistent Incus install**, as its own reviewed plan (owner question 3 on
-   [#740](https://github.com/mknw/hames-playground/pull/740)), run first in the same window. It
+   [#740](https://github.com/mknw/hames/pull/740)), run first in the same window. It
    carries A9 and records which firewall driver Incus selected.

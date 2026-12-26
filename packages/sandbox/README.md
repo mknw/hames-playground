@@ -1,20 +1,20 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-dark.png">
-  <img src="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-dark.png">
+  <img src="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
 </picture>
 
 # @hames-ai/sandbox
 
 [![npm](https://img.shields.io/npm/v/@hames-ai/sandbox?style=flat)](https://www.npmjs.com/package/@hames-ai/sandbox)
-[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames-playground/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames-playground/actions/workflows/github-code-scanning/codeql)
+[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames/actions/workflows/github-code-scanning/codeql)
 [![node](https://img.shields.io/node/v/@hames-ai/sandbox?style=flat)](https://nodejs.org)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](./LICENSE)
 
 ## What this is
 
 Lets an agent built with
-[`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme)
+[`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme)
 run the code it writes inside a disposable Docker container instead of on
 your machine. `withSandbox` wraps a pattern and attaches a container to it
 while it runs; the pattern's `sandbox_*` tools (shell, file read, write, edit,
@@ -26,28 +26,28 @@ pulls Docker code into your project.
 
 > **Note:** These packages are at 0.4.0: pre-1.0 and still
 > stabilising. The guardrails shipped so far are described in each README;
-> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames-playground/issues/391)), so run
-> them against data you can afford to lose ([details](https://github.com/mknw/hames-playground/tree/main/packages/agents#agent-catalog)).
+> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames/issues/391)), so run
+> them against data you can afford to lose ([details](https://github.com/mknw/hames/tree/main/packages/agents#agent-catalog)).
 
 ## Which package do you need?
 
 Five packages that work together. The first is the foundation; add the others
 for what they do.
 
-| If you want to…                                                                                            | Use                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme) |
-| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)         |
-| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#readme)                     |
-| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames-playground/tree/main/packages/connectors#readme)             |
-| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames-playground/tree/main/packages/sandbox#readme)                   |
+| If you want to…                                                                                            | Use                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme) |
+| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)         |
+| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#readme)                     |
+| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames/tree/main/packages/connectors#readme)             |
+| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames/tree/main/packages/sandbox#readme)                   |
 
 ## See it running
 
-The [hames app](https://github.com/mknw/hames-playground) is the reference
+The [hames app](https://github.com/mknw/hames) is the reference
 host for all five packages: a self-hosted agent workspace whose agents are
 built from them, with every step of every run visible in its UI. Its
-[Quickstart](https://github.com/mknw/hames-playground#quickstart) runs it
+[Quickstart](https://github.com/mknw/hames#quickstart) runs it
 locally with Docker and pnpm.
 
 ## Install
@@ -74,13 +74,13 @@ it expects one tagged `kg-sandbox:base` (set `SANDBOX_IMAGE` to use another).
 Build it in a clone of the repository:
 
 ```bash
-git clone https://github.com/mknw/hames-playground.git && cd hames-playground
+git clone https://github.com/mknw/hames.git && cd hames
 docker build -t kg-sandbox:base rootfs/
 ```
 
 `bash rootfs/build.sh` builds the base image plus its three flavours
 (`image-processing`, `data`, `office`). See
-[`rootfs/`](https://github.com/mknw/hames-playground/tree/main/rootfs) for what
+[`rootfs/`](https://github.com/mknw/hames/tree/main/rootfs) for what
 each image contains.
 
 ## Usage
@@ -89,9 +89,9 @@ each image contains.
 
 Wrap a loop in `withSandbox`, and its tools run inside a container. The model
 calls come from
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme).
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme).
 
-> **Needs:** Docker, the `kg-sandbox:base` image ([build it](#build-the-sandbox-image) as [rootfs/README.md](https://github.com/mknw/hames-playground/blob/main/rootfs/README.md) in the hames-playground repository describes), and an Anthropic API key in `ANTHROPIC_API_KEY` (get one at [console.anthropic.com](https://console.anthropic.com/)).
+> **Needs:** Docker, the `kg-sandbox:base` image ([build it](#build-the-sandbox-image) as [rootfs/README.md](https://github.com/mknw/hames/blob/main/rootfs/README.md) in the hames repository describes), and an Anthropic API key in `ANTHROPIC_API_KEY` (get one at [console.anthropic.com](https://console.anthropic.com/)).
 
 ```typescript
 import { actorCritic, compactExecution, harness } from '@hames-ai/harness-patterns'
@@ -131,7 +131,7 @@ console.log(result.response)
 
 The same agent with its options spelled out:
 
-> **Needs:** Docker, the `kg-sandbox:base` image ([build it](#build-the-sandbox-image) as [rootfs/README.md](https://github.com/mknw/hames-playground/blob/main/rootfs/README.md) in the hames-playground repository describes), and an Anthropic API key in `ANTHROPIC_API_KEY` (get one at [console.anthropic.com](https://console.anthropic.com/)).
+> **Needs:** Docker, the `kg-sandbox:base` image ([build it](#build-the-sandbox-image) as [rootfs/README.md](https://github.com/mknw/hames/blob/main/rootfs/README.md) in the hames repository describes), and an Anthropic API key in `ANTHROPIC_API_KEY` (get one at [console.anthropic.com](https://console.anthropic.com/)).
 
 ```typescript
 import { actorCritic, compactExecution, harness } from '@hames-ai/harness-patterns'
@@ -293,7 +293,7 @@ reject project creation, failing closed. See the
 [Incus 7.3 release notes](https://linuxcontainers.org/incus/news/#incus-7-3-has-been-released)
 and [API extensions](https://linuxcontainers.org/incus/docs/main/api-extensions/).
 Distribution packages of Incus 6.0.x lack both; the operator runbook
-([sandbox VM spike runbook](https://github.com/mknw/hames-playground/blob/main/docs/deployment/sandbox-vm-spike.md), "Upstream Incus packages") installs a
+([sandbox VM spike runbook](https://github.com/mknw/hames/blob/main/docs/deployment/sandbox-vm-spike.md), "Upstream Incus packages") installs a
 pinned 7.3+ build from the Incus maintainers' signed apt repository.
 The earlier 7.0.1 system-container experiment predates these restrictions and
 does not verify this configuration. The operator supplies an Incus HTTPS manager certificate permitted to create
@@ -491,14 +491,14 @@ remains under the two proxied profiles: depending on the host's Docker DNS
 setup, the container may still be able to resolve hostnames, though it cannot
 connect to them, so at most it learns that a hostname exists. The per-profile
 table and the default allowlists are in
-[running code in a sandbox](https://github.com/mknw/hames-playground/blob/main/docs/tutorials/running-code-in-a-sandbox.md).
+[running code in a sandbox](https://github.com/mknw/hames/blob/main/docs/tutorials/running-code-in-a-sandbox.md).
 
 ### Container images live outside the package
 
 `withSandbox` boots `kg-sandbox:base` and its three _flavours_ — images with
 extra tools preinstalled: `image-processing`, `data` and `office` — plus the
 allowlist proxy behind the `pypi` / `github-trusted` profiles. Their
-definitions live in **[`rootfs/`](https://github.com/mknw/hames-playground/blob/main/rootfs/README.md) at the repository
+definitions live in **[`rootfs/`](https://github.com/mknw/hames/blob/main/rootfs/README.md) at the repository
 root**, not in this package: you build (or replace) them for your own
 deployment, and they version separately from this TypeScript. Set
 `SANDBOX_IMAGE` to boot a different base image, or pass `backend` to run on a
@@ -507,9 +507,9 @@ different compute substrate entirely.
 ## Reference
 
 Each egress profile, attachment lifetimes and per-turn image selection, step by
-step: [running code in a sandbox](https://github.com/mknw/hames-playground/blob/main/docs/tutorials/running-code-in-a-sandbox.md)
-and [attaching a sandbox workspace](https://github.com/mknw/hames-playground/blob/main/docs/tutorials/attaching-a-sandbox-workspace.md).
-What each image contains: [rootfs/README.md](https://github.com/mknw/hames-playground/blob/main/rootfs/README.md).
+step: [running code in a sandbox](https://github.com/mknw/hames/blob/main/docs/tutorials/running-code-in-a-sandbox.md)
+and [attaching a sandbox workspace](https://github.com/mknw/hames/blob/main/docs/tutorials/attaching-a-sandbox-workspace.md).
+What each image contains: [rootfs/README.md](https://github.com/mknw/hames/blob/main/rootfs/README.md).
 
 ### Exports
 
@@ -536,7 +536,7 @@ What each image contains: [rootfs/README.md](https://github.com/mknw/hames-playg
 
 ### Building a private VM image
 
-The operator-only [offline VM image pipeline](https://github.com/mknw/hames-playground/tree/main/packages/sandbox/scripts/vm-image)
+The operator-only [offline VM image pipeline](https://github.com/mknw/hames/tree/main/packages/sandbox/scripts/vm-image)
 assembles pinned local inputs into Incus metadata and qcow2, preloads the
 three sandbox flavours, and records provenance. Its design note distinguishes
 Docker config IDs, save-archive hashes and Incus fingerprints, including the

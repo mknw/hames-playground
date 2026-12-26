@@ -35,7 +35,7 @@ import ts from 'typescript'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const PACKAGES = path.join(REPO_ROOT, 'packages')
-const REPO_URL = 'https://github.com/mknw/hames-playground'
+const REPO_URL = 'https://github.com/mknw/hames'
 
 const SKELETON = ['What this is', 'Which package do you need?', 'See it running'] as const
 

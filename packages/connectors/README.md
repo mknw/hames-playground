@@ -1,20 +1,20 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-dark.png">
-  <img src="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-dark.png">
+  <img src="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
 </picture>
 
 # @hames-ai/connectors
 
 [![npm](https://img.shields.io/npm/v/@hames-ai/connectors?style=flat)](https://www.npmjs.com/package/@hames-ai/connectors)
-[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames-playground/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames-playground/actions/workflows/github-code-scanning/codeql)
+[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames/actions/workflows/github-code-scanning/codeql)
 [![node](https://img.shields.io/node/v/@hames-ai/connectors?style=flat)](https://nodejs.org)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](./LICENSE)
 
 ## What this is
 
 Connections from an agent built with
-[`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme)
+[`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme)
 to outside systems: ten Microsoft Graph tools that let an agent read the
 signed-in user's Microsoft 365 mail, calendar, files and profile; a client for
 the Neo4j graph database, with read queries and graph-editing operations; and a
@@ -26,28 +26,28 @@ stored are passed in, never held by the package.
 
 > **Note:** These packages are at 0.4.0: pre-1.0 and still
 > stabilising. The guardrails shipped so far are described in each README;
-> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames-playground/issues/391)), so run
-> them against data you can afford to lose ([details](https://github.com/mknw/hames-playground/tree/main/packages/agents#agent-catalog)).
+> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames/issues/391)), so run
+> them against data you can afford to lose ([details](https://github.com/mknw/hames/tree/main/packages/agents#agent-catalog)).
 
 ## Which package do you need?
 
 Five packages that work together. The first is the foundation; add the others
 for what they do.
 
-| If you want to…                                                                                            | Use                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme) |
-| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)         |
-| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#readme)                     |
-| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames-playground/tree/main/packages/connectors#readme)             |
-| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames-playground/tree/main/packages/sandbox#readme)                   |
+| If you want to…                                                                                            | Use                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme) |
+| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)         |
+| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#readme)                     |
+| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames/tree/main/packages/connectors#readme)             |
+| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames/tree/main/packages/sandbox#readme)                   |
 
 ## See it running
 
-The [hames app](https://github.com/mknw/hames-playground) is the reference
+The [hames app](https://github.com/mknw/hames) is the reference
 host for all five packages: a self-hosted agent workspace whose agents are
 built from them, with every step of every run visible in its UI. Its
-[Quickstart](https://github.com/mknw/hames-playground#quickstart) runs it
+[Quickstart](https://github.com/mknw/hames#quickstart) runs it
 locally with Docker and pnpm.
 
 ## Install
@@ -72,7 +72,7 @@ something that compiles TypeScript: Vite (or vinxi), esbuild, tsx or Bun. Plain
 
 Configure the driver once, then read the database's schema.
 
-> **Needs:** a Neo4j database with user `neo4j` and password `password` — the `docker run` line under the quick start starts one without APOC; or clone [the repository](https://github.com/mknw/hames-playground) and run `docker compose up -d` ([docker-compose.yaml](https://github.com/mknw/hames-playground/blob/main/docker-compose.yaml)), which installs APOC.
+> **Needs:** a Neo4j database with user `neo4j` and password `password` — the `docker run` line under the quick start starts one without APOC; or clone [the repository](https://github.com/mknw/hames) and run `docker compose up -d` ([docker-compose.yaml](https://github.com/mknw/hames/blob/main/docker-compose.yaml)), which installs APOC.
 
 ```typescript
 import { configureNeo4j, resetDriver } from '@hames-ai/connectors/neo4j/client'
@@ -112,7 +112,7 @@ logs the driver's error, with its stack trace, before returning it in
 `runManualCypher` runs a Cypher query you write and returns its rows.
 
 > **Warning:** Guardrails for the Cypher path are in active development, and a
-> release is coming ([tracking issue](https://github.com/mknw/hames-playground/issues/391)). Until it ships, `runManualCypher`
+> release is coming ([tracking issue](https://github.com/mknw/hames/issues/391)). Until it ships, `runManualCypher`
 > and the ready-made agents that compose Cypher are not meant for production use. The
 > way to close the network risk below is a Neo4j on an internal bridge with IPv4 gateway mode `isolated`, as in this
 > repository's compose stack (#241 G13). The standalone `docker run` above omits
@@ -120,27 +120,27 @@ logs the driver's error, with its stack trace, before returning it in
 > Throwaway data (a fresh Neo4j, loaded with the demo graph
 > `neo4j_dumps/seed-data.cypher` if you want something to query) protects the
 > graph's contents, but does not constrain network access. The agents hold no Neo4j
-> write tool; the [Warning in @hames-ai/agents](https://github.com/mknw/hames-playground/tree/main/packages/agents#agent-catalog) says why.
+> write tool; the [Warning in @hames-ai/agents](https://github.com/mknw/hames/tree/main/packages/agents#agent-catalog) says why.
 >
 > Why: `runManualCypher` runs whatever Cypher you pass it. It refuses write clauses
 > and opens a read-only session, but that does not stop a query from reaching the
 > network: if the database has APOC's load procedures enabled (the default once
-> APOC is installed; the Neo4j this repository's [docker-compose.yaml](https://github.com/mknw/hames-playground/blob/main/docker-compose.yaml) runs installs APOC at image build time), a query such as
+> APOC is installed; the Neo4j this repository's [docker-compose.yaml](https://github.com/mknw/hames/blob/main/docker-compose.yaml) runs installs APOC at image build time), a query such as
 > `CALL apoc.load.json('http://…')` makes the database fetch that URL, and a read
 > transaction does not prevent it. So on a Neo4j with APOC, pass it only text from
 > people you would let make requests from your database's network. The ready-made
 > agents do not go through `runManualCypher`: they reach Neo4j through the MCP
 > server's Cypher tools. That server's read tool refuses writes, and
-> [configs/mcp-config.yaml](https://github.com/mknw/hames-playground/blob/main/configs/mcp-config.yaml) ships `read_only: true`, so the server offers no
+> [configs/mcp-config.yaml](https://github.com/mknw/hames/blob/main/configs/mcp-config.yaml) ships `read_only: true`, so the server offers no
 > write tool; were it to offer one, `@hames-ai/harness-patterns` leaves it out
 > of every agent's tools anyway
-> ([#403](https://github.com/mknw/hames-playground/issues/403)). See also
-> [#241](https://github.com/mknw/hames-playground/issues/241). The repository compose stack now
+> ([#403](https://github.com/mknw/hames/issues/403)). See also
+> [#241](https://github.com/mknw/hames/issues/241). The repository compose stack now
 > isolates Neo4j on an internal bridge with IPv4 gateway mode `isolated` behind a fixed HTTP/Bolt relay (G13);
 > it cannot reach public URLs or other backend services. Other deployments
 > still need equivalent isolation.
 
-> **Needs:** a Neo4j database with user `neo4j` and password `password` — the `docker run` line under the quick start starts one without APOC; or clone [the repository](https://github.com/mknw/hames-playground) and run `docker compose up -d` ([docker-compose.yaml](https://github.com/mknw/hames-playground/blob/main/docker-compose.yaml)), which installs APOC.
+> **Needs:** a Neo4j database with user `neo4j` and password `password` — the `docker run` line under the quick start starts one without APOC; or clone [the repository](https://github.com/mknw/hames) and run `docker compose up -d` ([docker-compose.yaml](https://github.com/mknw/hames/blob/main/docker-compose.yaml)), which installs APOC.
 
 ```typescript
 import { configureNeo4j, resetDriver } from '@hames-ai/connectors/neo4j/client'
@@ -167,10 +167,10 @@ want to render them; for the counts above it is empty.
 ### Graph-edit writes for your own UI
 
 `createGraphNode`, `linkGraphNodes` and `setGraphNodeProperty` in
-[`./neo4j/graph-edit.server`](https://github.com/mknw/hames-playground/blob/main/packages/connectors/neo4j/graph-edit.server.ts)
+[`./neo4j/graph-edit.server`](https://github.com/mknw/hames/blob/main/packages/connectors/neo4j/graph-edit.server.ts)
 are write operations for your application's own graph-editing affordances — a
 visualization's edit buttons — **not for agents**: no shipped agent holds a
-Neo4j write tool (the [Warning in `@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#agent-catalog)
+Neo4j write tool (the [Warning in `@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#agent-catalog)
 says why), and these functions should not be handed to one either. They carry
 no identity of their own — your host must gate them the way it gates its other
 server actions — the caller sends intent (a label, a name, two element ids),
@@ -211,7 +211,7 @@ await resetDriver()
 ### Give an agent the Microsoft 365 tools (excerpt)
 
 This is an excerpt: the two `declare`d values are yours to write, from your own
-sign-in. [docs/deployment/entra-setup.md](https://github.com/mknw/hames-playground/blob/main/docs/deployment/entra-setup.md)
+sign-in. [docs/deployment/entra-setup.md](https://github.com/mknw/hames/blob/main/docs/deployment/entra-setup.md)
 in the hames app sets up the Entra app registration and the delegated Microsoft
 Graph (the Microsoft 365 API) permissions that issue the user's token.
 A _transport_ is where an agent's tools come from: an MCP server over HTTP, or an
@@ -310,7 +310,7 @@ pattern or the injection guard refers to instead of listing tool names.
 `mcpNamespace(toolName)` is a lookup table from tool names to namespaces for
 the tools of the MCP server (a server that exposes tools over the Model Context
 Protocol) this repository ships, whose tool servers are listed in
-[configs/mcp-config.yaml](https://github.com/mknw/hames-playground/blob/main/configs/mcp-config.yaml).
+[configs/mcp-config.yaml](https://github.com/mknw/hames/blob/main/configs/mcp-config.yaml).
 It is a good starting point if your MCP server offers the same tools. If yours differs, write your own
 `(toolName) => string | undefined` function; either way, pass it to
 `registerToolNamespaces` and `Tools({ namespaces })` in
@@ -319,11 +319,11 @@ It is a good starting point if your MCP server offers the same tools. If yours d
 ## Reference
 
 How tools reach a pattern, and the injection guard that namespaces feed:
-[GUIDE.md](https://github.com/mknw/hames-playground/blob/main/packages/harness-patterns/GUIDE.md)
-and [SPEC.md](https://github.com/mknw/hames-playground/blob/main/packages/harness-patterns/SPEC.md)
+[GUIDE.md](https://github.com/mknw/hames/blob/main/packages/harness-patterns/GUIDE.md)
+and [SPEC.md](https://github.com/mknw/hames/blob/main/packages/harness-patterns/SPEC.md)
 in `@hames-ai/harness-patterns`. The ready-made agent that uses the Microsoft 365
 tools is `microsoft-365` in
-[`@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#readme).
+[`@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#readme).
 
 ### Exports
 

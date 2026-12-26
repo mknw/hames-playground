@@ -12,13 +12,13 @@
     "injection-guard",
     "typescript"
   ],
-  "homepage": "https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme",
+  "homepage": "https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme",
   "bugs": {
-    "url": "https://github.com/mknw/hames-playground/issues"
+    "url": "https://github.com/mknw/hames/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mknw/hames-playground.git",
+    "url": "git+https://github.com/mknw/hames.git",
     "directory": "packages/harness-patterns"
   },
   "license": "MIT",

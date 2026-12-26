@@ -18,11 +18,11 @@ workspace dependencies. They are typed agent primitives — loops, planners,
 routers, guards — where the run's history is the primary object and each LLM
 call sees only a slice chosen on purpose.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames-playground/actions/workflows/ci.yml)
-[![coverage](https://img.shields.io/codecov/c/github/mknw/hames-playground/main?style=flat&label=coverage)](https://app.codecov.io/gh/mknw/hames-playground)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames-playground/actions/workflows/github-code-scanning/codeql)
+[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/codecov/c/github/mknw/hames/main?style=flat&label=coverage)](https://app.codecov.io/gh/mknw/hames)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames/actions/workflows/github-code-scanning/codeql)
 [![npm: @hames-ai/harness-patterns](https://img.shields.io/npm/v/@hames-ai/harness-patterns?style=flat&label=npm)](https://www.npmjs.com/package/@hames-ai/harness-patterns)
-[![last commit](https://img.shields.io/github/last-commit/mknw/hames-playground/main?style=flat&label=last%20commit)](https://github.com/mknw/hames-playground/commits/main)
+[![last commit](https://img.shields.io/github/last-commit/mknw/hames/main?style=flat&label=last%20commit)](https://github.com/mknw/hames/commits/main)
 [![stage](https://img.shields.io/badge/stage-MVP-orange?style=flat)](#the-idea)
 [![app licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/app-PolyForm%20NC%201.0.0-blue?style=flat)](LICENSE)
 [![hames licence: MIT](https://img.shields.io/badge/hames-MIT-blue?style=flat)](packages/harness-patterns/LICENSE)
@@ -68,8 +68,8 @@ call sees only a slice chosen on purpose.
 `docker-compose.yaml` — the arm64 RediSearch build crashes).
 
 ```bash
-git clone https://github.com/mknw/hames-playground.git
-cd hames-playground
+git clone https://github.com/mknw/hames.git
+cd hames
 
 # 1. Backing services — Postgres, Neo4j, redis-stack, the MCP gateway and
 #    doc-convert. The app itself runs on the host (step 5). Compose reads the
@@ -185,7 +185,7 @@ so a page that drifts from the shipped surface fails CI.
 
 The **stub** marker is the page's own: _Wiring a host_ names the seam now and
 gains its worked example when the composition-root rewrite
-([#374](https://github.com/mknw/hames-playground/issues/374)) lands.
+([#374](https://github.com/mknw/hames/issues/374)) lands.
 
 ## Roadmap
 
@@ -359,7 +359,7 @@ The ones reached most often:
 Something not working? Start with
 [`docs/DOCKER_COMPOSE.md`](docs/DOCKER_COMPOSE.md) (backing services) and
 [`docs/MCP_GATEWAY.md`](docs/MCP_GATEWAY.md) (gateway troubleshooting); if that
-does not cover it, open a [GitHub issue](https://github.com/mknw/hames-playground/issues).
+does not cover it, open a [GitHub issue](https://github.com/mknw/hames/issues).
 
 ## Contributing
 
@@ -389,7 +389,7 @@ through `workspace:*` and usable anywhere
 
 This app holds real credentials and real tool access, and is at MVP stage.
 Please report vulnerabilities **privately** via GitHub security advisories
-([Security → Report a vulnerability](https://github.com/mknw/hames-playground/security/advisories/new))
+([Security → Report a vulnerability](https://github.com/mknw/hames/security/advisories/new))
 rather than in a public issue.
 
 ## License
@@ -399,7 +399,7 @@ Two licenses, split along the library boundary:
 | Scope                                                                                                                                                    | License                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | The five **hames** packages under `packages/` — `harness-patterns`, `harness-baml`, `agents`, `connectors`, `sandbox` — each with its own `LICENSE` file | [MIT](packages/harness-patterns/LICENSE) |
-| Everything else — the **hames-playground app**                                                                                                           | [PolyForm Noncommercial 1.0.0](LICENSE)  |
+| Everything else — the **hames app**                                                                                                                      | [PolyForm Noncommercial 1.0.0](LICENSE)  |
 
 Copyright (c) 2026 Michael Accetto. **Both require attribution.** The packages
 are MIT so they are usable anywhere, including commercially. The app around them

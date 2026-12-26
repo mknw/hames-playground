@@ -176,7 +176,7 @@ import { dirname, join, posix, relative, resolve } from 'node:path'
 // pins use.
 const PACKAGES = resolve(process.cwd(), '../packages')
 
-const REPO_URL = 'https://github.com/mknw/hames-playground'
+const REPO_URL = 'https://github.com/mknw/hames'
 
 /** The workspace's own Node floor, `app/package.json`. Every published package
  *  states the same one: a library that ships this code to a stranger should

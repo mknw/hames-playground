@@ -1773,7 +1773,7 @@ class Safety(unittest.TestCase):
         for required in ("never in a foreground or time-boxed tool invocation", "KillMode=mixed", "TimeoutStopSec=900", "RuntimeMaxSec=infinity",
                          "Never edit the host's `/etc/docker/daemon.json`", "never restart the host's dockerd for Kata", "Kata runs only inside a spike VM or on a separate host"):
             self.assertIn(required, prose)
-        self.assertIn("https://github.com/mknw/hames-playground/issues/648); the owner authorizes", runbook)
+        self.assertIn("https://github.com/mknw/hames/issues/648); the owner authorizes", runbook)
         checklist = runbook.split("**Before tonight", 1)[1].split("## First:", 1)[0]
         for number, title in enumerate(("Q5.", "Firewall evidence, from a fresh survey.", "Snapshot parse check.", "Packages.", "Launch.", "SSH access.", "Window.", "Recovery."), 1):
             self.assertIn(str(number) + ". **" + title + "**", checklist)
@@ -2131,7 +2131,7 @@ def mutations():
         ('Opus extra host --rm not required', 'core', '"--rm" in tail and "--pull=never" in tail', '"--pull=never" in tail', 'test_host_run_caps_prefix_label_expiry_and_exec_ownership'),
         ('Opus extra host exec ownership removed', 'core', 'labels.get("sandbox-vm-spike") == host_scope.token', 'True', 'test_host_run_caps_prefix_label_expiry_and_exec_ownership'),
         ('Opus extra UFW token comment changed', 'core', '"comment", self.token]', '"comment", "foreign"]', 'test_ufw_is_opt_in_exact_and_reversed_from_manifest'),
-        ('Q5 recorded ruling link removed', 'runbook', 'https://github.com/mknw/hames-playground/issues/648); the owner authorizes', 'ruling removed); the owner authorizes', 'test_runbook_detached_kata_and_index_contract'),
+        ('Q5 recorded ruling link removed', 'runbook', 'https://github.com/mknw/hames/issues/648); the owner authorizes', 'ruling removed); the owner authorizes', 'test_runbook_detached_kata_and_index_contract'),
         ('dnsmasq dropped from install', 'core', '"--no-upgrade", *packages,\n                        env=install_env)', '"--no-upgrade", *(p for p in packages if not p.startswith("dnsmasq-base=")),\n                        env=install_env)', 'test_dnsmasq_pinned_in_simulation_download_and_install'),
         ('dnsmasq dropped from simulate', 'core', '"--simulate", "install", "--no-install-recommends", *packages)', '"--simulate", "install", "--no-install-recommends", *(p for p in packages if not p.startswith("dnsmasq-base=")))', 'test_dnsmasq_pinned_in_simulation_download_and_install'),
         ('dnsmasq dropped from download', 'core', '"--no-upgrade", *packages, timeout=180)', '"--no-upgrade", *(p for p in packages if not p.startswith("dnsmasq-base=")), timeout=180)', 'test_dnsmasq_pinned_in_simulation_download_and_install'),

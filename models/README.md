@@ -75,6 +75,6 @@ pair for whichever you are moving (values go in `app/.env`, documented in
   the file: `make llm-small LLM_SMALL_MODEL=<file>.gguf`.
 - **From a git worktree** only the README and lock travel. Fetch the embedder as
   above, or point the target at a checkout that already has the weights:
-  `make embed MODELS_DIR=/Users/you/Code/hames-playground/models`.
+  `make embed MODELS_DIR=/Users/you/Code/hames/models`.
 - A missing file makes the target fail with `model file missing: <path>` before
   llama-server starts, rather than leaving a dead port for the harness to find.

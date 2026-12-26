@@ -1,7 +1,7 @@
 # Container egress and cloud metadata: design and offline rules
 
 **Status: opt-in rule installers; broader egress policy remains design only.** This is
-[#432 G20 row 11](https://github.com/mknw/hames-playground/pull/432#issuecomment-6238143691),
+[#432 G20 row 11](https://github.com/mknw/hames/pull/432#issuecomment-6238143691),
 build step 7. It builds on #639's Engine/daemon and smoke checks and #643's
 two-clone shape. The coordinator scoped the executable artifact to metadata
 denies; the broader host/LAN policy below remains design only.
@@ -237,7 +237,7 @@ unit runs. The Before=docker.service seed closes that firewall window by
 installing denies before Docker starts those containers; the After unit remains
 the strict readback. This ordering is tested offline and was confirmed by #676's
 throwaway-host boot/restart trial
-([report](https://github.com/mknw/hames-playground/issues/676#issuecomment-6253496890)).
+([report](https://github.com/mknw/hames/issues/676#issuecomment-6253496890)).
 The seed finished before every Docker start across Docker restarts and reboots,
 with 0 OPEN probes. A seed-neutralised control reproduced the window. The trial
 ran systemd 255, Docker 29.2.1 and ufw 0.36.2. On the live host, still verify

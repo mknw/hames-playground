@@ -11,13 +11,13 @@
     "mcp",
     "neo4j"
   ],
-  "homepage": "https://github.com/mknw/hames-playground/tree/main/packages/agents#readme",
+  "homepage": "https://github.com/mknw/hames/tree/main/packages/agents#readme",
   "bugs": {
-    "url": "https://github.com/mknw/hames-playground/issues"
+    "url": "https://github.com/mknw/hames/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mknw/hames-playground.git",
+    "url": "git+https://github.com/mknw/hames.git",
     "directory": "packages/agents"
   },
   "license": "MIT",

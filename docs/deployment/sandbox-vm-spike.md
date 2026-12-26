@@ -1,7 +1,7 @@
 # Nested VM sandbox spike
 
-This is the operator procedure for [#648](https://github.com/mknw/hames-playground/issues/648)
-and its [revised spike list](https://github.com/mknw/hames-playground/issues/648#issuecomment-6243408067).
+This is the operator procedure for [#648](https://github.com/mknw/hames/issues/648)
+and its [revised spike list](https://github.com/mknw/hames/issues/648#issuecomment-6243408067).
 Run it on the target host class, in a quiet window with console access and an independent lifeline SSH session. A local
 offline green proves the guards and rendering; it provides no Docker, Incus,
 SSH, nested virtualization or performance evidence. The live operator records
@@ -15,7 +15,7 @@ changes its compose configuration, or authorizes a provider call.
 
 ## Operator checklist from the independent review
 
-Current round-2 status: Q5 is recorded on [#648](https://github.com/mknw/hames-playground/issues/648); the owner authorizes the target-host spike, SSH and Incus install only. Confirm the [recorded Q5 ruling](https://github.com/mknw/hames-playground/issues/648#issuecomment-6244307698) and its limits before launch. The following review checklist retains its original point-in-time Q5 status and line references; the package command includes the dnsmasq fix from the [failed reduced run](https://github.com/mknw/hames-playground/issues/648#issuecomment-6244955991). Its snapshot parse command remains an operator diagnostic; the harness no longer parses the forensic nft snapshot (R1). Package mutation now waits for apt to return without a subprocess kill deadline, then delivers a deferred signal (R2); allow apt to finish before stopping the unit. Recovery enforces the recorded launch unit's inactive/failed state and refuses unknown state (R3).
+Current round-2 status: Q5 is recorded on [#648](https://github.com/mknw/hames/issues/648); the owner authorizes the target-host spike, SSH and Incus install only. Confirm the [recorded Q5 ruling](https://github.com/mknw/hames/issues/648#issuecomment-6244307698) and its limits before launch. The following review checklist retains its original point-in-time Q5 status and line references; the package command includes the dnsmasq fix from the [failed reduced run](https://github.com/mknw/hames/issues/648#issuecomment-6244955991). Its snapshot parse command remains an operator diagnostic; the harness no longer parses the forensic nft snapshot (R1). Package mutation now waits for apt to return without a subprocess kill deadline, then delivers a deferred signal (R2); allow apt to finish before stopping the unit. Recovery enforces the recorded launch unit's inactive/failed state and refuses unknown state (R3).
 
 <!-- prettier-ignore-start -->
 
@@ -177,7 +177,7 @@ the [Zabbly packages](https://github.com/zabbly/incus), signing key fingerprint
 **Owner approval required first.** This adds a third-party apt trust root to
 the host, beyond the spike-only Incus install that Q5 authorised. Do not run
 `source --apply` until the owner's ruling is recorded on
-[#648](https://github.com/mknw/hames-playground/issues/648) (pending at the
+[#648](https://github.com/mknw/hames/issues/648) (pending at the
 time of writing). The Q5 safeguards bind it as well: dry run first, a recorded
 undo, no sshd/UFW/SSH-port change, no reboot, and a fresh external SSH check
 plus a container health check immediately before **and** after

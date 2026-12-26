@@ -167,5 +167,5 @@ are refused before workloads.
 Guest assembly and boot remain classic: they preload `/var/lib/docker` and
 inspect/tag/run by config ID. These offline checks prove identity handling, not
 Docker/VM boot compatibility or containment. See the
-[VM image pipeline](https://github.com/mknw/hames-playground/tree/main/packages/sandbox/scripts/vm-image) for evidence, store requirements
+[VM image pipeline](https://github.com/mknw/hames/tree/main/packages/sandbox/scripts/vm-image) for evidence, store requirements
 and owed Linux checks. Existing spike launch flags are preserved.

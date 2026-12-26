@@ -41,7 +41,7 @@ permissions:
 jobs:
   release:
     name: version PR · tags
-    if: github.repository == 'mknw/hames-playground'
+    if: github.repository == 'mknw/hames'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -68,8 +68,8 @@ jobs:
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm changeset version
-          commit-message: 'chore: version packages'
-          pr-title: 'chore: version packages'
+          commit-message: "chore: version packages"
+          pr-title: "chore: version packages"
 
       - name: Tag the released version
         if: steps.changesets.outputs.has-changesets == 'false'

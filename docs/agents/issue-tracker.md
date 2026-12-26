@@ -1,7 +1,7 @@
 # Issue tracker: GitHub
 
 Issues and specs for this repo live as GitHub issues on
-[`mknw/hames-playground`](https://github.com/mknw/hames-playground). Use the
+[`mknw/hames`](https://github.com/mknw/hames). Use the
 `gh` CLI for every operation — it infers the repo from `git remote -v` when run
 inside a clone or a worktree, so no `--repo` flag is needed.
 

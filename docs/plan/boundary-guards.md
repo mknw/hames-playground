@@ -101,7 +101,7 @@ Binding on revision 5 (2026-11-01). The following is the owner's wording verbati
 
 **O29: applied recommendation, owner may overrule.** The library names no tool; `general-next` derives its web-search coverage from its offered `tools.web` minus `fetchTools` by name rule. **O33: applied recommendation, owner may overrule.** On the Anthropic tier, a name-vetoed call has no shadow Decide request and records an abstention; the self-deployed tier can ask its company-run decision box.
 
-Binding on revision 6 (2026-11-02, the owner's direction on [#938](https://github.com/mknw/hames-playground/issues/938); recorded here paraphrased at the owner's direction — the session's verbatim record is the owner's, and quoting it in a public document is not):
+Binding on revision 6 (2026-11-02, the owner's direction on [#938](https://github.com/mknw/hames/issues/938); recorded here paraphrased at the owner's direction — the session's verbatim record is the owner's, and quoting it in a public document is not):
 
 - **O35. The ingress model check is off by default on every tier.** Both model steps — the gate question and the model screen — default to `off`; a defaults change, policy-as-setting: the switches stay, nothing is deleted. The screen is re-introduced only after a review of its functioning. [The defaults](#the-defaults-both-model-steps-off-on-every-tier-o35)
 - **O36. The triage is re-engineered as the injection-ingress-guard**: a three-choice classification (`safe` / `possible-instructions-for-ai` / `instructions-for-ai-detected`) at the existing Decide seam, replacing both the yes/no threshold question and the screen's ingress duty. The noul form, its threshold and its confidence-floor interaction die with it. The exact safe-line probability is an implementation detail, settled during the build. [The classification](#the-classification)
@@ -609,7 +609,7 @@ flowchart LR
 
 ## Revision 6: the ingress model check off by default; the injection-ingress-guard
 
-Not built. This revision reworks the ingress model check per the owner's 2026-11-02 direction; [#938](https://github.com/mknw/hames-playground/issues/938) tracks it. Its rulings are O35 to O41 ([What the owner ruled](#what-the-owner-ruled), [Owner decision record](#owner-decision-record)), recorded paraphrased at the owner's direction. The house process for a guard change applies unchanged: design first as this revision, independent review to convergence, the owner's OK before any slice, FRONT merges. This revision's first PR is docs-only; no slice starts before the design converges and the owner approves the slices, and the implementation waits for revision 5's slices 12 to 15 because its defaults slice edits the file slice 15 edits (`guard-config.server.ts`).
+Not built. This revision reworks the ingress model check per the owner's 2026-11-02 direction; [#938](https://github.com/mknw/hames/issues/938) tracks it. Its rulings are O35 to O41 ([What the owner ruled](#what-the-owner-ruled), [Owner decision record](#owner-decision-record)), recorded paraphrased at the owner's direction. The house process for a guard change applies unchanged: design first as this revision, independent review to convergence, the owner's OK before any slice, FRONT merges. This revision's first PR is docs-only; no slice starts before the design converges and the owner approves the slices, and the implementation waits for revision 5's slices 12 to 15 because its defaults slice edits the file slice 15 edits (`guard-config.server.ts`).
 
 ### The name
 
@@ -1296,7 +1296,7 @@ O1 to O12 are **RULED** (2026-10-20) and O13 to O23 are **RULED** (2026-10-21). 
 
 ### N8: one checklist for a held batch
 
-**Status:** design note for [#878](https://github.com/mknw/hames-playground/issues/878), 2026-10-30; proposal except where marked **owner ruling**. FRONT presents this note to the owner before a code lane. The owner ruled that one attended, resumable batch gets one prompt with a Refuse/Accept row for every held outgoing call; Refuse is each row's default, while Refuse all similar actions and Interrupt act on the whole prompt. Unattended and non-pausable paths keep conservative refusal. This section changes no runtime behavior.
+**Status:** design note for [#878](https://github.com/mknw/hames/issues/878), 2026-10-30; proposal except where marked **owner ruling**. FRONT presents this note to the owner before a code lane. The owner ruled that one attended, resumable batch gets one prompt with a Refuse/Accept row for every held outgoing call; Refuse is each row's default, while Refuse all similar actions and Interrupt act on the whole prompt. Unattended and non-pausable paths keep conservative refusal. This section changes no runtime behavior.
 
 #### Mechanism and current seams
 

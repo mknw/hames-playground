@@ -1,13 +1,13 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-dark.png">
-  <img src="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-dark.png">
+  <img src="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
 </picture>
 
 # @hames-ai/agents
 
 [![npm](https://img.shields.io/npm/v/@hames-ai/agents?style=flat)](https://www.npmjs.com/package/@hames-ai/agents)
-[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames-playground/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames-playground/actions/workflows/github-code-scanning/codeql)
+[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames/actions/workflows/github-code-scanning/codeql)
 [![node](https://img.shields.io/node/v/@hames-ai/agents?style=flat)](https://nodejs.org)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](./LICENSE)
 
@@ -16,9 +16,9 @@
 One ready-made agent definition, `general-next`, for a host application. It
 chooses among Microsoft 365 work, Neo4j and web lookup, document retrieval,
 planning, and an office sandbox. It is built from
-[`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme)
+[`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme)
 and makes its model calls through
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme).
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme).
 The host supplies a tool catalog, document store, sandbox and guards through
 `AgentDeps`. The package also ships browser-safe graph, citation and transcript
 helpers. Earlier agent exports were retired in #898; saved ids in the reference
@@ -29,20 +29,20 @@ app resolve to `general-next`.
 Five packages that work together. The first is the foundation; add the others
 for what they do.
 
-| If you want to…                                                                                            | Use                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme) |
-| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)         |
-| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#readme)                     |
-| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames-playground/tree/main/packages/connectors#readme)             |
-| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames-playground/tree/main/packages/sandbox#readme)                   |
+| If you want to…                                                                                            | Use                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme) |
+| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)         |
+| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#readme)                     |
+| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames/tree/main/packages/connectors#readme)             |
+| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames/tree/main/packages/sandbox#readme)                   |
 
 ## See it running
 
-The [hames app](https://github.com/mknw/hames-playground) is the reference
+The [hames app](https://github.com/mknw/hames) is the reference
 host for all five packages: a self-hosted agent workspace whose agent is
 built from them, with every step of every run visible in its UI. Its
-[Quickstart](https://github.com/mknw/hames-playground#quickstart) runs it
+[Quickstart](https://github.com/mknw/hames#quickstart) runs it
 locally with Docker and pnpm.
 
 ## Install
@@ -78,7 +78,7 @@ three commands start the MCP server and Neo4j (user `neo4j`, password `password`
 already connected to each other) and load a small demo graph:
 
 ```bash
-git clone https://github.com/mknw/hames-playground.git && cd hames-playground
+git clone https://github.com/mknw/hames.git && cd hames
 make mcp-images
 docker compose up -d
 ./scripts/import-neo4j.sh neo4j_dumps/seed-data.cypher
@@ -96,7 +96,7 @@ removes Exa only; see `app/.env.example`.
 
 The reference app wires the required sandbox, document backend and guards before
 running a turn. This snippet shows the server-only definition and its metadata;
-see [the app composition root](https://github.com/mknw/hames-playground/blob/main/app/src/lib/harness-client/registry.server.ts)
+see [the app composition root](https://github.com/mknw/hames/blob/main/app/src/lib/harness-client/registry.server.ts)
 for the complete host wiring.
 
 ```typescript
@@ -109,8 +109,8 @@ console.log(generalNextAgent.id, generalNextAgent.name)
 
 `general-next` is the decision-loop agent, and the reference app's default: a new chat
 opens on it. It replaced `general`, which was removed (see
-[the changelog](https://github.com/mknw/hames-playground/blob/main/packages/agents/CHANGELOG.md) for the migration, and
-[the decision-loop design](https://github.com/mknw/hames-playground/blob/main/docs/plan/decision-loop-agent.md)
+[the changelog](https://github.com/mknw/hames/blob/main/packages/agents/CHANGELOG.md) for the migration, and
+[the decision-loop design](https://github.com/mknw/hames/blob/main/docs/plan/decision-loop-agent.md)
 for why `general` gave way). It requires `deps.withSandbox` and
 `deps.createRedisBackend`, and accepts `deps.guards` — the host's guard
 settings, from the `GUARD_*` operator switches (below) — plus
@@ -178,14 +178,14 @@ deployment fact is the exception: `GRAPH_DOCUMENT_HOSTS` narrows one
 deterministic rule (`exfil-data-url`) on one field, and empty means nothing is
 exempt; a refused entry there is named in the error, not withheld.
 The reference host reads the `GUARD_*` variables in
-[`guard-config.server.ts`](https://github.com/mknw/hames-playground/blob/main/app/src/lib/inference/guard-config.server.ts)
+[`guard-config.server.ts`](https://github.com/mknw/hames/blob/main/app/src/lib/inference/guard-config.server.ts)
 and `GRAPH_DOCUMENT_HOSTS` in
-[`document-hosts.server.ts`](https://github.com/mknw/hames-playground/blob/main/app/src/lib/harness-client/document-hosts.server.ts).
+[`document-hosts.server.ts`](https://github.com/mknw/hames/blob/main/app/src/lib/harness-client/document-hosts.server.ts).
 
 `general-next` also opts into optional memory. Only its final synthesis receives recalled
 memory. `graph_file_ingest` is in general-next's own office list only when the host enables it; the executor refuses unless the host predicate positively allows it (the app: raw private run frame, `INFERENCE_TIERS=self_deployed`, no OpenRouter embedder). Turn-results materialisation stays disabled. It became the default agent on an owner
 ruling (2026-10-27) rather than on the design's flip gate. See the
-[decision-loop design](https://github.com/mknw/hames-playground/blob/main/docs/plan/decision-loop-agent.md).
+[decision-loop design](https://github.com/mknw/hames/blob/main/docs/plan/decision-loop-agent.md).
 
 These excerpts show how the shipped agents are built. Each definition's `createPatterns` composes patterns from
 `@hames-ai/harness-patterns` with what your application supplies in
@@ -302,7 +302,7 @@ composition and guard placement.
 
 Your application decides how agents are presented and builds the one
 `AgentDeps` object they share. The hames app's version of this is described in
-its [harness-client README](https://github.com/mknw/hames-playground/blob/main/app/src/lib/harness-client/README.md).
+its [harness-client README](https://github.com/mknw/hames/blob/main/app/src/lib/harness-client/README.md).
 
 ```typescript
 // How the hames app registers an agent (simplified from its registry.server.ts).
@@ -333,7 +333,7 @@ definitions carry no presentation of their own.
 
 Each agent is a chain of patterns from `@hames-ai/harness-patterns`, listed in
 order under **Composition**; each name is a pattern documented in the
-[harness-patterns README](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme).
+[harness-patterns README](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme).
 **Injection guard** says which tool results pass through `withInjectionGuard`,
 which neutralizes instructions hidden in untrusted content (a web page, an
 email) before a model reads it.
@@ -345,11 +345,11 @@ email) before a model reads it.
 In the `general-next` row, `context7` is the MCP server that answers questions
 about software libraries; _Data Stash_ is the uploaded-document store behind
 `createRedisBackend`, described in the repository's
-[Data Stash doc](https://github.com/mknw/hames-playground/blob/main/docs/DATA_STASH.md).
+[Data Stash doc](https://github.com/mknw/hames/blob/main/docs/DATA_STASH.md).
 
 **Guardrail status.** `general-next` guards external tool results by route,
 including Microsoft Graph, web and retrieved documents. The host's sandbox
-wrapper also screens shell commands. Read the [general-next design](https://github.com/mknw/hames-playground/blob/main/docs/plan/decision-loop-agent.md)
+wrapper also screens shell commands. Read the [general-next design](https://github.com/mknw/hames/blob/main/docs/plan/decision-loop-agent.md)
 for the route-specific policies.
 
 ## Configuration
@@ -422,15 +422,15 @@ interface AgentDeps {
 ## Reference
 
 The patterns each agent is built from, and their options:
-[GUIDE.md](https://github.com/mknw/hames-playground/blob/main/packages/harness-patterns/GUIDE.md)
-and [SPEC.md](https://github.com/mknw/hames-playground/blob/main/packages/harness-patterns/SPEC.md)
+[GUIDE.md](https://github.com/mknw/hames/blob/main/packages/harness-patterns/GUIDE.md)
+and [SPEC.md](https://github.com/mknw/hames/blob/main/packages/harness-patterns/SPEC.md)
 in `@hames-ai/harness-patterns`. The tutorial on wiring agents into your own
-application, [Wiring a host](https://github.com/mknw/hames-playground/blob/main/docs/tutorials/wiring-a-host.md), is still a
+application, [Wiring a host](https://github.com/mknw/hames/blob/main/docs/tutorials/wiring-a-host.md), is still a
 stub; until it is written,
-[Hosting the harness](https://github.com/mknw/hames-playground/blob/main/docs/tutorials/hosting-the-harness.md) shows how to
+[Hosting the harness](https://github.com/mknw/hames/blob/main/docs/tutorials/hosting-the-harness.md) shows how to
 run a turn from your own code.
 Each agent's source is in
-[`agents/`](https://github.com/mknw/hames-playground/tree/main/packages/agents/agents).
+[`agents/`](https://github.com/mknw/hames/tree/main/packages/agents/agents).
 
 ### Exports
 

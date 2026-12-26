@@ -125,7 +125,7 @@ docker compose version              # must be >= 2.24
 
 test "$(id -u)" -ne 0 || exit 1
 sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0755 /opt/hames
-( umask 022; git clone https://github.com/mknw/hames-playground /opt/hames )
+( umask 022; git clone https://github.com/mknw/hames /opt/hames )
 cd /opt/hames
 ```
 
@@ -742,7 +742,7 @@ unit runs. Persistence now enables a required Before=docker.service seed that
 creates DOCKER-USER in both families if missing and inserts the same tagged denies;
 the After unit remains the strict parent/rule readback. #676's throwaway-host
 boot/restart trial confirmed that this closes the firewall window across Docker
-restarts and reboots ([report](https://github.com/mknw/hames-playground/issues/676#issuecomment-6253496890)).
+restarts and reboots ([report](https://github.com/mknw/hames/issues/676#issuecomment-6253496890)).
 Quiesce workloads during firewall maintenance,
 reapply and verify both units and families before admission. Smoke requires an
 increase in the tagged IPv4 DROP packet counter, plus health before and after.
@@ -1099,7 +1099,7 @@ diagnosis, and nothing is reachable from outside.
 
 ## 12. Two branch clones, one infrastructure stack
 
-The [G20 row 8 ruling](https://github.com/mknw/hames-playground/pull/432#issuecomment-6238143691)
+The [G20 row 8 ruling](https://github.com/mknw/hames/pull/432#issuecomment-6238143691)
 supports **one clone pinned to the release branch and another pinned to the dev
 branch**. Each builds and runs its own app container. Both use the **same compose
 project**, Postgres server, Neo4j, Redis, gateway, embedder and document converter.
@@ -1326,7 +1326,7 @@ explicit resource ID, never by an unscoped family-label sweep.
 
 ### Dev sandbox on its own environment VM
 
-[#648](https://github.com/mknw/hames-playground/issues/648) moves one clone's
+[#648](https://github.com/mknw/hames/issues/648) moves one clone's
 sandbox off the host socket onto that clone's **own** VM, which runs its own
 Docker daemon. The app reaches that daemon over mutual TLS. Nothing is shared
 between clones: one VM, one CA and one client certificate per clone. Dev moves

@@ -105,7 +105,7 @@ If you are unsure, that hesitation is the answer: ask first.
 Everything is worth reporting — a wrong answer, a slow one, a confusing screen,
 a spelling mistake. There is no triage overhead to spare you from.
 
-**Open a GitHub issue on `mknw/hames-playground` with the `preview` label.**
+**Open a GitHub issue on `mknw/hames` with the `preview` label.**
 
 > ⚠️ **That repository is public.** Anything you put in an issue — the text, a
 > screenshot, an error message — is readable by anyone on the internet, and

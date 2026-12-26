@@ -1,6 +1,6 @@
 # withReferences: design record
 
-> **Status.** Design record written 2026-04-30 and implemented in [PR #34](https://github.com/mknw/hames-playground/pull/34) ([issue #30](https://github.com/mknw/hames-playground/issues/30)); the implementation now lives in [`packages/harness-patterns/`](../../packages/harness-patterns/), and [§14](#14-what-shipped-differently) lists where it departs from this design. The motivating case writes fetched data into Neo4j. No agent can do that since 2026-10-03: agents are read-only against Neo4j ([#403](https://github.com/mknw/hames-playground/issues/403)), so the case is history here, and the [walkthrough](./withReferences-tutorial.md) carries data across turns into a Neo4j read instead. The mechanism is the same for a read.
+> **Status.** Design record written 2026-04-30 and implemented in [PR #34](https://github.com/mknw/hames/pull/34) ([issue #30](https://github.com/mknw/hames/issues/30)); the implementation now lives in [`packages/harness-patterns/`](../../packages/harness-patterns/), and [§14](#14-what-shipped-differently) lists where it departs from this design. The motivating case writes fetched data into Neo4j. No agent can do that since 2026-10-03: agents are read-only against Neo4j ([#403](https://github.com/mknw/hames/issues/403)), so the case is history here, and the [walkthrough](./withReferences-tutorial.md) carries data across turns into a Neo4j read instead. The mechanism is the same for a read.
 
 This page records why `withReferences` exists and how it was meant to work. The
 reference for the shipped wrapper is the
@@ -127,22 +127,27 @@ import {
   withReferences,
   type ConfiguredPattern,
   type SimpleLoopData,
-} from '@hames-ai/harness-patterns'
-import type { SelectorFn } from '@hames-ai/harness-patterns/patterns'
+} from "@hames-ai/harness-patterns";
+import type { SelectorFn } from "@hames-ai/harness-patterns/patterns";
 
 // Attach the two most recent candidates, with no model call.
 const newestTwo: SelectorFn = async ({ candidates }) => ({
   selected: [...candidates]
     .sort((a, b) => b.ts - a.ts)
     .slice(0, 2)
-    .map((c) => ({ ref_id: c.ref_id, reason: 'most recent' })),
-  reasoning: 'Deterministic policy: the two most recent results.',
-})
+    .map((c) => ({ ref_id: c.ref_id, reason: "most recent" })),
+  reasoning: "Deterministic policy: the two most recent results.",
+});
 
 // Your tool loop, built elsewhere.
-declare const graphLoop: ConfiguredPattern<SimpleLoopData & Record<string, unknown>>
+declare const graphLoop: ConfiguredPattern<
+  SimpleLoopData & Record<string, unknown>
+>;
 
-const graphRoute = withReferences(graphLoop, { scope: 'global', selector: newestTwo })
+const graphRoute = withReferences(graphLoop, {
+  scope: "global",
+  selector: newestTwo,
+});
 ```
 
 The model-backed selector ships in `@hames-ai/harness-baml` as
@@ -219,10 +224,10 @@ A new `EventType`, `'reference_attached'`. Payload:
 
 ```typescript
 interface ReferenceAttachedEventData {
-  candidates: Array<{ ref_id: string; tool: string; summary: string }>
-  selected: Array<{ ref_id: string; reason: string }>
-  reasoning: string // The selector's overall justification
-  skipped?: 'empty' | 'single' | 'cached' // When the selector wasn't called
+  candidates: Array<{ ref_id: string; tool: string; summary: string }>;
+  selected: Array<{ ref_id: string; reason: string }>;
+  reasoning: string; // The selector's overall justification
+  skipped?: "empty" | "single" | "cached"; // When the selector wasn't called
 }
 ```
 

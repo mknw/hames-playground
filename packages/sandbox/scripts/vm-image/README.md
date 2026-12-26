@@ -1,6 +1,6 @@
 # Offline sandbox VM image pipeline
 
-Operator tooling for [#648](https://github.com/mknw/hames-playground/issues/648),
+Operator tooling for [#648](https://github.com/mknw/hames/issues/648),
 owned by `@hames-ai/sandbox`. These scripts stay outside its published tarball
 and TypeScript API. They produce a split Incus VM image (`metadata.tar` and
 `disk.qcow2`) containing systemd, cloud-init, the Incus agent, Docker, Python 3,

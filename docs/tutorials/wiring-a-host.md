@@ -1,7 +1,7 @@
 # Wiring a host
 
 > **STUB — the worked example follows.** The composition root is being rewritten
-> ([#374](https://github.com/mknw/hames-playground/issues/374) candidate 2): the app's
+> ([#374](https://github.com/mknw/hames/issues/374) candidate 2): the app's
 > boot-time wiring collapses into **one `configureHarness`-style call taking suppliers**,
 > with the deployment's tool surface passed as a single value. A full worked example
 > written against today's shape would be wrong within the week, and a tutorial that is

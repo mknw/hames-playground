@@ -16,7 +16,7 @@ onlyBuiltDependencies:
 # least this many minutes old before an install can RESOLVE it — 4320 = 3
 # days. This is the general policy #478's review offered as the alternative
 # to hand-tightening the rollup range below (O1,
-# https://github.com/mknw/hames-playground/pull/478#issuecomment-5996584721);
+# https://github.com/mknw/hames/pull/478#issuecomment-5996584721);
 # the owner took both: the cooldown guards every dependency now, and rollup
 # goes back to a normal `^` range below because the cooldown, not a `~`,
 # is what keeps a same-day release out.

@@ -2,9 +2,9 @@
 
 > **Status: plan only, not built or run.** It is item 4 of the network plan's
 > [§11](env-vm-network.md#11-what-has-to-land-before-the-window). The owner answered question 3 on
-> [#740](https://github.com/mknw/hames-playground/pull/740) with (a), its own short reviewed host
+> [#740](https://github.com/mknw/hames/pull/740) with (a), its own short reviewed host
 > plan, run first in the same window
-> ([answer](https://github.com/mknw/hames-playground/pull/740#issuecomment-6342211593)). The window
+> ([answer](https://github.com/mknw/hames/pull/740#issuecomment-6342211593)). The window
 > needs the owner's explicit GO, the answers to this plan's questions and
 > [§1](#1-what-has-to-land-before-the-window). SD-19, SD-20, SD-22. **No SSH, `sshd`,
 > `authorized_keys`, UFW inbound rule or port 22 change is part of it**: needing one is an
@@ -38,7 +38,7 @@
 ## 1. What has to land before the window
 
 1. **The owner's answers** to this plan's six questions, in the PR that adds it
-   ([#743](https://github.com/mknw/hames-playground/pull/743)). Question 5 includes the approval of
+   ([#743](https://github.com/mknw/hames/pull/743)). Question 5 includes the approval of
    a **persistent** third-party apt trust root. The upstream source was approved for the spike, and
    run 4 removed it again; a persistent install keeps it, and that approval is not on the record.
 2. **The image delivery the answer to question 2 needs.** Nothing merged can satisfy the entry
@@ -69,8 +69,8 @@
 ## 2. Packages, source and the persistent end state
 
 **The source** is `scripts/lib/sandbox_vm.py source`, merged in
-[#719](https://github.com/mknw/hames-playground/pull/719) and used by spike run 4
-([#648](https://github.com/mknw/hames-playground/issues/648#issuecomment-6314943380)). The
+[#719](https://github.com/mknw/hames/pull/719) and used by spike run 4
+([#648](https://github.com/mknw/hames/issues/648#issuecomment-6314943380)). The
 maintainers' armored key is parsed in pure Python, and its primary-key fingerprints must equal
 exactly the pinned one (`sandbox_vm.py:39`, `:254`). One armor block, v4 only, and a secret-key,
 compressed, partial or truncated packet is refused (`:183-221`). It writes three files,
@@ -120,7 +120,7 @@ patch path is the reviewed upgrade in [§11](#11-upgrades-the-patch-path-for-the
 
 The spike's runs left Incus daemon state under `/var/lib/incus`, conffiles of a removed
 `incus-base`, two empty Incus-created nftables tables and a stale `incus-lxcfs` unit state
-([run 4's residue](https://github.com/mknw/hames-playground/issues/648#issuecomment-6314943380)).
+([run 4's residue](https://github.com/mknw/hames/issues/648#issuecomment-6314943380)).
 Retained state is reused by a reinstall (`sandbox-vm-spike.md:75`), and the postinst starts the
 daemon at once (`:243-244`), on whatever that state holds: a server keypair, `core.*` addresses, a
 trust store, networks, profiles and projects.

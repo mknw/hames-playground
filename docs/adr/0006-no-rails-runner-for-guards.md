@@ -18,7 +18,7 @@ is not to be re-proposed.
 ## Considered options
 
 - **Repair the runner instead.** Rejected on the audit's own numbers (issue
-  [#242](https://github.com/mknw/hames-playground/issues/242#issuecomment-5760395572),
+  [#242](https://github.com/mknw/hames/issues/242#issuecomment-5760395572),
   run by mutation rather than by reading): exactly one of eight phase/action
   combinations was honoured; the `'execution'` phase was never dispatched, so
   the shipped `pathAllowlistRail` never ran; input rails read

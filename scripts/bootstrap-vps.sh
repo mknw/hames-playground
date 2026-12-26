@@ -49,7 +49,7 @@
 # Constants. Nothing here identifies a host: the hostname is a REQUIRED
 # argument, because this repo is public and no deployment's name belongs in it.
 # -----------------------------------------------------------------------------
-readonly REPO_URL="https://github.com/mknw/hames-playground"
+readonly REPO_URL="https://github.com/mknw/hames"
 # The two HAMES_* overrides exist for scripts/bootstrap-vps.test.sh, which
 # points them at a scratch directory. A deployment leaves them unset.
 readonly APP_DIR="${HAMES_APP_DIR:-/opt/hames}"

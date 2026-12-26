@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-dark.png">
-  <img src="https://raw.githubusercontent.com/mknw/hames-playground/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-dark.png">
+  <img src="https://raw.githubusercontent.com/mknw/hames/main/docs/images/hames-banner-wide-light.png" alt="hames: supports of a harness to which its traces are fastened. The @hames-ai packages on npm: harness-patterns, harness-baml, agents, connectors, sandbox. hames app: where harness primitives become your integrated workspace." width="880">
 </picture>
 
 <div align="center">
@@ -8,8 +8,8 @@
 ### Build AI agents from small, composable TypeScript pieces.
 
 [![npm](https://img.shields.io/npm/v/@hames-ai/harness-patterns?style=flat)](https://www.npmjs.com/package/@hames-ai/harness-patterns)
-[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames-playground/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames-playground/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames-playground/actions/workflows/github-code-scanning/codeql)
+[![CI](https://img.shields.io/github/actions/workflow/status/mknw/hames/ci.yml?branch=main&style=flat&label=CI)](https://github.com/mknw/hames/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/mknw/hames/github-code-scanning%2Fcodeql?branch=main&style=flat&label=CodeQL)](https://github.com/mknw/hames/actions/workflows/github-code-scanning/codeql)
 [![node](https://img.shields.io/node/v/@hames-ai/harness-patterns?style=flat)](https://nodejs.org)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](./LICENSE)
 
@@ -29,33 +29,33 @@ they fit together without knowing about one another. The library itself is
 model-agnostic: it contains no prompt templates, and no pattern calls a
 language model itself. Wherever a pattern needs one it takes a function as an
 argument, and the companion package
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)
 gives you those functions ready-made, prompts included.
 
 > **Note:** These packages are at 0.4.0: pre-1.0 and still
 > stabilising. The guardrails shipped so far are described in each README;
-> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames-playground/issues/391)), so run
-> them against data you can afford to lose ([details](https://github.com/mknw/hames-playground/tree/main/packages/agents#agent-catalog)).
+> further guardrails are in active development ([tracking issue](https://github.com/mknw/hames/issues/391)), so run
+> them against data you can afford to lose ([details](https://github.com/mknw/hames/tree/main/packages/agents#agent-catalog)).
 
 ## Which package do you need?
 
 Five packages that work together. The first is the foundation; add the others
 for what they do.
 
-| If you want to…                                                                                            | Use                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames-playground/tree/main/packages/harness-patterns#readme) |
-| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)         |
-| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames-playground/tree/main/packages/agents#readme)                     |
-| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames-playground/tree/main/packages/connectors#readme)             |
-| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames-playground/tree/main/packages/sandbox#readme)                   |
+| If you want to…                                                                                            | Use                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| build an agent out of composable pieces — tool loops, routers, planners                                    | [`@hames-ai/harness-patterns`](https://github.com/mknw/hames/tree/main/packages/harness-patterns#readme) |
+| get typed model calls with the prompts already written, on Anthropic or your own model provider            | [`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)         |
+| use a ready-made agent                                                                                     | [`@hames-ai/agents`](https://github.com/mknw/hames/tree/main/packages/agents#readme)                     |
+| use Microsoft 365 or the Neo4j graph database from an agent, or sort an MCP server's tools into namespaces | [`@hames-ai/connectors`](https://github.com/mknw/hames/tree/main/packages/connectors#readme)             |
+| run agent-written code in a container                                                                      | [`@hames-ai/sandbox`](https://github.com/mknw/hames/tree/main/packages/sandbox#readme)                   |
 
 ## See it running
 
-The [hames app](https://github.com/mknw/hames-playground) is the reference
+The [hames app](https://github.com/mknw/hames) is the reference
 host for all five packages: a self-hosted agent workspace whose agents are
 built from them, with every step of every run visible in its UI. Its
-[Quickstart](https://github.com/mknw/hames-playground#quickstart) runs it
+[Quickstart](https://github.com/mknw/hames#quickstart) runs it
 locally with Docker and pnpm.
 
 ## Install
@@ -153,14 +153,14 @@ It prints something like `The clock says "2026-09-23T16:37:29.324Z".`, and nothi
 else: no warnings, because nothing in it asks an MCP server for anything. To make the
 two stand-ins real model calls, use `createLoopControllerAdapter()` and
 `bamlPatterns().synthesize` from
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme).
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme).
 
 ### With tools from an MCP server (excerpt)
 
 The same shape, with the tool list read from an MCP server by `Tools()` instead
 of registered in this process. This is an excerpt, not a script: the two model
 calls are only declared (in a real agent they come from
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme)),
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme)),
 and `Tools()` needs an MCP server to list from.
 
 ```typescript
@@ -209,7 +209,7 @@ router's classifier, and the step that writes the answer. The core library
 defines only the TypeScript function type each one must have — `ControllerFn`,
 `RouteFn`, `SynthesisFn` — and never calls a model itself. In a real agent you
 do not write these functions: you import them from
-[`@hames-ai/harness-baml`](https://github.com/mknw/hames-playground/tree/main/packages/harness-baml#readme),
+[`@hames-ai/harness-baml`](https://github.com/mknw/hames/tree/main/packages/harness-baml#readme),
 prompts included — `createLoopControllerAdapter()` returns a ready
 `ControllerFn`, and `bamlPatterns()` returns the router's and the answer
 step's. This is an excerpt, to read rather than run: the stand-ins answer
@@ -321,7 +321,7 @@ This page is the front door. The depth lives in three places:
 [GUIDE.md](./GUIDE.md) explains the composition model, writing your own pattern
 and the error surface; [SPEC.md](./SPEC.md) has every signature and each
 pattern's options; and the
-[tutorials](https://github.com/mknw/hames-playground/tree/main/docs/tutorials#readme)
+[tutorials](https://github.com/mknw/hames/tree/main/docs/tutorials#readme)
 walk through tasks end to end.
 
 ### Patterns at a glance
@@ -385,7 +385,7 @@ the other four `@hames-ai` packages. It is published to npm as
 each consumer — workspace, Docker image, tarball — takes it).
 
 It lives in the
-[hames-playground repository](https://github.com/mknw/hames-playground#readme),
+[hames repository](https://github.com/mknw/hames#readme),
 beside the hames app that uses it (see [See it running](#see-it-running)). The
 app is licensed separately, under PolyForm Noncommercial 1.0.0.
 

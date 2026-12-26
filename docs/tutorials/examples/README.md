@@ -25,7 +25,7 @@ network. None of the three sends a request anywhere.
 
 **There is no `wiring-a-host.ts`.** [`wiring-a-host.md`](../wiring-a-host.md) is a declared
 stub — the composition root is being rewritten under
-[#374](https://github.com/mknw/hames-playground/issues/374) candidate 2 — and it carries no
+[#374](https://github.com/mknw/hames/issues/374) candidate 2 — and it carries no
 `typescript` fence at all. An example there would have to be invented rather than lifted,
 which is the one thing this directory does not do. It gains a file when the page gains its
 worked example.

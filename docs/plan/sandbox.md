@@ -2,7 +2,7 @@
 
 > **Status: core shipped; forward-looking sections remain the plan.** `withSandbox` + DockerBackend shipped in PR #81 (#79); durable `/work` ⇄ DataStash workspaces in PR #95 (#89); lifecycle hardening (startup reaper, health-check on reuse, Shell-hydrate) in PRs #103/#104 (#97); rootfs flavours (`image-processing`/`data`/`office`) + the router-over-flavours recipe in PR #117 (#78). The durable API lives in [`packages/harness-patterns/SPEC.md`](../../packages/harness-patterns/SPEC.md); operational debugging in [`../sandbox/README.md`](../sandbox/README.md); flavours in [`../sandbox-flavours.md`](../sandbox-flavours.md). Still plan-only: **Swarm** (parallel strategies), **Firecracker substrate** (#78), **ephemeral one-shot mode**, timer-driven sweep + LRU cap (#82), the "Deferred / v1+" section — and **multi-user tenant isolation** ([below](#multi-user-tenant-isolation-348--the-network-twin); design stage — implementation gated on the owner's approval).
 
-Reference design for `withSandbox` — a harness wrapper that attaches a stateful, isolated microVM to a controller pattern, exposing filesystem / shell / Python tools to the actor via MCP servers running _inside_ the VM. See [#79](https://github.com/mknw/hames-playground/issues/79) for the implementation story and [#78](https://github.com/mknw/hames-playground/issues/78) for the capability vision (Polars over user-uploaded files, document extraction, NER pipelines, …).
+Reference design for `withSandbox` — a harness wrapper that attaches a stateful, isolated microVM to a controller pattern, exposing filesystem / shell / Python tools to the actor via MCP servers running _inside_ the VM. See [#79](https://github.com/mknw/hames/issues/79) for the implementation story and [#78](https://github.com/mknw/hames/issues/78) for the capability vision (Polars over user-uploaded files, document extraction, NER pipelines, …).
 
 This document is the infrastructure design — wrapper API, attachment model, MCP-in-VM architecture, backend interface, substrate options, lifecycle, failure modes. It does **not** cover:
 
@@ -269,7 +269,7 @@ Same shape works for document extraction, format conversion, dataset profiling �
 
 ## Durable workspaces (#89)
 
-A container is disposable; the workspace shouldn't be. The 5-minute-class idle window, warm-pool `reset`, and process restarts all destroy `/work`, so anything written there is lost once the live attachment goes away. [#89](https://github.com/mknw/hames-playground/issues/89) decouples the two: **`/work` stays ephemeral scratch; the DataStash is the durable store.** Opt in per agent with `withSandbox({ id, sessionId, syncWorkspace: true })` (the Sandbox · Session agent does).
+A container is disposable; the workspace shouldn't be. The 5-minute-class idle window, warm-pool `reset`, and process restarts all destroy `/work`, so anything written there is lost once the live attachment goes away. [#89](https://github.com/mknw/hames/issues/89) decouples the two: **`/work` stays ephemeral scratch; the DataStash is the durable store.** Opt in per agent with `withSandbox({ id, sessionId, syncWorkspace: true })` (the Sandbox · Session agent does).
 
 **Workspace layout (the contract the agent is taught):**
 
@@ -281,7 +281,7 @@ A container is disposable; the workspace shouldn't be. The 5-minute-class idle w
 
 **Mechanism** (`packages/sandbox/work-artifacts.server.ts` + `work-sync.server.ts`):
 
-- **Hydrate** — at every turn's entry, diff-wise: `listDocuments(sessionId)` diffed against what `/work/in` already holds (one in-VM `find`) → write only the missing ones. A steady-state turn therefore costs a list plus a `find` and writes nothing, while a document ingested _this_ turn still reaches the actor. It was gated on `Attachment.isFirstBoot` until [#206 §6.1](https://github.com/mknw/hames-playground/issues/206) — which made turn 1 work by accident of ordering and left every later turn, plus every turn after a Shell-first boot, unable to see a newly stored file. Presence, not content hash, is the diff key, so a file the agent wrote under `/work/in` is never clobbered.
+- **Hydrate** — at every turn's entry, diff-wise: `listDocuments(sessionId)` diffed against what `/work/in` already holds (one in-VM `find`) → write only the missing ones. A steady-state turn therefore costs a list plus a `find` and writes nothing, while a document ingested _this_ turn still reaches the actor. It was gated on `Attachment.isFirstBoot` until [#206 §6.1](https://github.com/mknw/hames/issues/206) — which made turn 1 work by accident of ordering and left every later turn, plus every turn after a Shell-first boot, unable to see a newly stored file. Presence, not content hash, is the diff key, so a file the agent wrote under `/work/in` is never clobbered.
 - **Promote** — snapshot `/work/out` (in-VM `sha256sum`) at turn entry, diff at exit, and `storeDocument` each new/changed file. Runs in a `finally`, so deliverables are saved even if the turn throws. Deletions are ignored (promotion never removes stored docs).
 - **Binary-faithful** — text files store verbatim; everything else (xlsx, pdf, images) moves as base64 staged through a `.b64` text file (the in-VM filesystem MCP is text-only) and is stored with `encoding: 'base64'`. See [DATA_STASH.md → Storage model](../DATA_STASH.md#storage-model-redis).
 
@@ -615,6 +615,6 @@ A and B are independent; C follows A; D is small and independent. Each lane land
 ## See also
 
 - [GitHub Project — "Harness Playground tasks"](https://github.com/users/mknw/projects/5) — where this fits in the broader plan
-- [#79](https://github.com/mknw/hames-playground/issues/79) — implementation story
-- [#78](https://github.com/mknw/hames-playground/issues/78) — capability vision + rootfs flavor catalog
+- [#79](https://github.com/mknw/hames/issues/79) — implementation story
+- [#78](https://github.com/mknw/hames/issues/78) — capability vision + rootfs flavor catalog
 - [`packages/harness-patterns/README.md`](../../packages/harness-patterns/README.md) — pattern framework overview (`withReferences` is the analogous wrapper)

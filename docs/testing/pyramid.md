@@ -125,7 +125,7 @@ value is refused, because it would resolve against whichever checkout the run
 is in:
 
 ```bash
-HAMES_TEST_ALLOW_LOCAL_DB='/absolute/path/to/your/hames-playground-checkout'
+HAMES_TEST_ALLOW_LOCAL_DB='/absolute/path/to/your/hames-checkout'
 ```
 
 It is a path rather than `1` because a flag would travel. Orca copies

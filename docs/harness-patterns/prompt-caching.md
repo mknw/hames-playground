@@ -1,6 +1,6 @@
 # Prompt caching: bench record
 
-> **Status.** Records one live run, on 2026-07-26, of the prompt-caching bench written for [issue #122](https://github.com/mknw/hames-playground/issues/122) (closed); the cache markers it measured now live in the BAML templates in [`packages/harness-baml/baml_src/`](../../packages/harness-baml/baml_src/), and the bench itself in the hames app's tests.
+> **Status.** Records one live run, on 2026-07-26, of the prompt-caching bench written for [issue #122](https://github.com/mknw/hames/issues/122) (closed); the cache markers it measured now live in the BAML templates in [`packages/harness-baml/baml_src/`](../../packages/harness-baml/baml_src/), and the bench itself in the hames app's tests.
 
 **Prompt caching** lets Anthropic reuse the unchanged opening part (the prefix) of a
 request it has recently seen: that part is billed at a fraction of the normal input
